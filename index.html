@@ -191,10 +191,11 @@ footer{font-size:14px;color:var(--soft)}
 
 <header class="band top">
 <div class="wrap">
-<div class="titlerow"><h1>稀缺系统</h1><span class="sync" id="sync" role="status">正在连接云端…</span></div>
-<p class="lead" id="topLead">把《稀缺》里的方法变成每天自动转起来的系统：早上 5 分钟启动，晚上 5 分钟收尾，每周日复盘，每月底体检。记录自动存到云端，换设备也在。</p>
+<div class="titlerow"><h1>稀缺系统</h1><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="sync" type="button" id="installBtn" hidden style="cursor:pointer;font:inherit;font-size:14px;font-weight:700">安装到手机</button><span class="sync" id="sync" role="status">正在连接云端…</span></span></div>
+<p class="lead" id="topLead">把《稀缺》里的方法变成每天自动转起来的系统：早上 5 分钟启动，晚上 5 分钟收尾，每周日复盘，每月底体检。记录保存在这台设备上，换设备用“进度码”一键搬过去。</p>
+<div class="msg" id="installHelp" hidden></div>
 <nav id="nav" aria-label="系统分区">
-<a href="#today">今天</a><a href="#diag">诊断</a><a href="#week">每周</a><a href="#month">每月</a><a href="#coach">教练</a><a href="#tools">工具库</a><a href="#help">遇到问题</a><a href="#plan">21 天起步</a><a href="#guide">教程</a><a href="#data">设置</a>
+<a href="#today">今天</a><a href="#diag">诊断</a><a href="#week">每周</a><a href="#month">每月</a><a href="#coach">教练</a><a href="#tools">工具库</a><a href="#help">遇到问题</a><a href="#plan">21 天起步</a><a href="#guide">教程</a><a href="#data">进度码</a>
 </nav>
 </div>
 </header>
@@ -464,7 +465,7 @@ footer{font-size:14px;color:var(--soft)}
 <tr><td><b>工具库</b></td><td>15 件工具的白话解释、5 分钟第一步、完整做法、例子和常见坑</td><td>想深入了解某个方法</td></tr>
 <tr><td><b>遇到问题</b></td><td>17 种常见情况的“马上做”步骤，可以搜索</td><td>突然遇到麻烦</td></tr>
 <tr><td><b>21 天起步</b></td><td>刚开始的 21 天，每天一件小事；一次性设置清单</td><td>前三周每天看一眼</td></tr>
-<tr><td><b>设置</b></td><td>查看云端同步状态，导出或恢复备份</td><td>很少用</td></tr>
+<tr><td><b>进度码</b></td><td>生成一串进度码，在另一台设备粘贴就能搬走全部记录；查看同步状态</td><td>换设备时</td></tr>
 </tbody></table></div>
 <p class="muted">顶部右上角的小标签显示保存状态：“已同步到云端”表示记录已经安全保存。</p>
 </article>
@@ -493,6 +494,7 @@ footer{font-size:14px;color:var(--soft)}
 <dt>我的记录存在哪里？别人能看到吗？</dt><dd>存在这个页面的云端数据库里，只有你自己能读写。就算你把链接分享给别人，别人也看不到你的记录。</dd>
 <dt>换手机或换电脑，记录还在吗？</dt><dd>在。只要登录同一个 Claude 账号打开这个链接，看到的就是同一份记录。</dd>
 <dt>右上角显示“仅存本机”是什么意思？</dt><dd>说明这次没连上云端（比如没登录）。记录会先存在这台设备上，下次连上云端时会自动补传。</dd>
+<dt>怎么把记录搬到另一台设备？</dt><dd>在“进度码”页点“导出进度”，复制那串码；在另一台设备打开 App，点“导入进度”，粘贴后点“检查进度码”，确认无误再点“确认导入”。同一天的记录会以进度码里的为准，其他记录不受影响。</dd>
 <dt>漏了好几天没打卡怎么办？</dt><dd>不用补，从今天接着做就行。连续几天都做不到，说明带宽被占满了，这周只保留“每天留一块空白”一条。</dd>
 <dt>提醒的时间不合适？</dt><dd>在手机日历里直接改那几个“稀缺系统”日程的时间，系统本身不受影响。</dd>
 <dt>教练会记住我说过的话吗？</dt><dd>不会。教练每次都重新读你的记录，对话本身不保存。想留下的内容，写进“一句话记录今天”或每周复盘里。</dd>
@@ -516,7 +518,25 @@ footer{font-size:14px;color:var(--soft)}
 
 <section class="band" data-view="data">
 <div class="wrap">
-<h2>设置与备份</h2>
+<h2>进度码</h2>
+<div class="panel" id="codePanel" style="margin-top:14px">
+  <h3>换设备，一串码就能搬走全部记录</h3>
+  <p class="muted" style="margin-top:4px">不用注册任何账号。在这台设备点“导出进度”，复制生成的进度码；到另一台设备打开 App，点“导入进度”，粘贴进去确认就行。Claude 版和 GitHub 版之间也能这样搬。</p>
+  <div class="row"><button class="btn red" type="button" id="codeExp">导出进度</button><button class="btn" type="button" id="codeImpOpen">导入进度</button></div>
+  <div id="codeExpBox" hidden>
+    <label class="l" for="codeOut" style="margin-top:14px">你的进度码</label>
+    <textarea id="codeOut" readonly style="min-height:110px;font-size:13px;word-break:break-all"></textarea>
+    <div class="row"><button class="btn" type="button" id="codeCopy">复制进度码</button><span class="muted" id="codeState" role="status"></span></div>
+    <p class="muted" id="codeInfo" style="margin-top:6px"></p>
+  </div>
+  <div id="codeImpBox" hidden>
+    <label class="l" for="codeIn" style="margin-top:14px">粘贴进度码</label>
+    <textarea id="codeIn" style="min-height:110px;font-size:13px;word-break:break-all" placeholder="把在另一台设备复制的进度码粘贴到这里"></textarea>
+    <div class="row"><button class="btn" type="button" id="codeCheck">检查进度码</button><button class="btn red" type="button" id="codeApply" hidden>确认导入</button></div>
+    <div class="msg" id="codeMsg"></div>
+  </div>
+</div>
+<h3 style="margin-top:26px">同步与原始备份</h3>
 <p class="lead" id="dataLead">记录会自动同步到云端。下面的备份是额外的保险，一般用不到。</p>
 <div class="two">
   <div class="panel">
@@ -643,7 +663,7 @@ function mergeCol(c,snap){const cloud={};snap.docs.forEach(d=>{cloud[d.id]=clone
  S[c]=out;saveLocal();return toUpload}
 async function initCloud(){
  let cap=null;try{cap=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){cap=null}
- if(!cap){if(STANDALONE){setSync("已保存在本机");$("dataLead").textContent="这是独立 App 版，记录保存在这台设备的浏览器里。换手机、清理浏览器数据前，请先在这里复制备份；也可以把备份粘贴到 Claude 版里，两边互相搬数据。";}else{setSync("仅存本机",true);$("dataLead").textContent="这次没有连上云端（可能没登录 Claude），记录先存在这台设备上，连上后会自动补传。"}return}
+ if(!cap){if(STANDALONE){setSync("已保存在本机");$("dataLead").textContent="这是独立 App 版，记录保存在这台设备的浏览器里。换设备用上面的进度码；清理浏览器数据前，也先导出一次进度码存好。";}else{setSync("仅存本机",true);$("dataLead").textContent="这次没有连上云端（可能没登录 Claude），记录先存在这台设备上，连上后会自动补传。"}return}
  db=cap;setSync("正在读取云端…");let first={};let loadTimer=setTimeout(()=>{if(!cloudReady)setSync("暂时连不上云端，先存本机",true)},10000);
  COLS.forEach(c=>{db.collection(c).onSnapshot(snap=>{const up=mergeCol(c,snap);if(!snap.metadata.fromCache&&!first[c]){first[c]=true;up.forEach(id=>persist(c,id));check()}rerender()},e=>{setSync("云端连接中断，已存本机",true)})});
  db.doc("meta/settings").onSnapshot(snap=>{if(snap.exists){const m=clone(snap.data());if(!pendingKey("meta"))S.meta={...m,setup:m.setup||[],plan:m.plan||[]}}if(!snap.metadata.fromCache&&!first.meta){first.meta=true;if(!snap.exists)persist("meta");check()}saveLocal();rerender()},e=>{});
@@ -775,8 +795,22 @@ document.querySelector(".toc").addEventListener("click",e=>{const a=e.target.clo
 /* ---------- Data ---------- */
 function renderData(){$("exp").value=JSON.stringify(S)}
 $("expCopy").addEventListener("click",()=>copyText($("exp").value,$("expState"),$("exp")));
-$("impBtn").addEventListener("click",()=>{let x;try{x=JSON.parse($("imp").value);if(!x||typeof x!=="object"||!x.days)throw 0}catch(e){$("impMsg").textContent="这段文字不是有效的备份，请重新复制完整内容。";return}
- for(const c of COLS)for(const id in (x[c]||{})){S[c][id]=x[c][id];persist(c,id)}const meta=x.meta||{setup:x.setup||[],plan:x.plan||[]};S.meta={...S.meta,setup:meta.setup||[],plan:meta.plan||[]};persist("meta");$("impMsg").textContent="已恢复，正在同步到云端。";renderView(current)});
+function sumHash(s){let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return(x>>>0).toString(36).padStart(4,"0").slice(-4)}
+const b64u={enc(u){let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")},dec(t){t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
+async function pipeBytes(u,stream){const s=new Blob([u]).stream().pipeThrough(stream);return new Uint8Array(await new Response(s).arrayBuffer())}
+async function makeCode(){const json=JSON.stringify({v:1,t:Date.now(),days:S.days,weeks:S.weeks,months:S.months,meta:S.meta});let u=new TextEncoder().encode(json),ver="XQ0";if(typeof CompressionStream!=="undefined"){try{u=await pipeBytes(u,new CompressionStream("deflate-raw"));ver="XQ1"}catch(e){}}const body=b64u.enc(u);return`${ver}.${body}.${sumHash(body)}`}
+async function readCode(code){code=(code||"").replace(/\s+/g,"");if(!code)throw new Error("empty");if(code.startsWith("{"))return JSON.parse(code);const m=code.match(/^(XQ[01])\.([A-Za-z0-9_-]+)\.([0-9a-z]{4})$/);if(!m)throw new Error("format");if(sumHash(m[2])!==m[3])throw new Error("broken");let u=b64u.dec(m[2]);if(m[1]==="XQ1"){if(typeof DecompressionStream==="undefined")throw new Error("old");u=await pipeBytes(u,new DecompressionStream("deflate-raw"))}return JSON.parse(new TextDecoder().decode(u))}
+function summarize(x){const ds=Object.keys(x.days||{}).filter(k=>{const d=x.days[k];return d&&Object.keys(d).length}).sort();return{n:ds.length,first:ds[0],last:ds[ds.length-1],w:Object.keys(x.weeks||{}).length,m:Object.keys(x.months||{}).length}}
+async function applyBackup(x){const list=[];for(const c of COLS)for(const id in (x[c]||{})){S[c][id]=x[c][id];list.push([c,id])}const meta=x.meta||{setup:x.setup||[],plan:x.plan||[]};S.meta={...S.meta,...meta,setup:meta.setup||[],plan:meta.plan||[]};saveLocal();
+ if(db){setSync("正在同步导入的记录…");for(const [c,id] of list){await flush(c,id);await new Promise(r=>setTimeout(r,120))}await flush("meta");setSync("已同步到云端")}renderView(current)}
+$("impBtn").addEventListener("click",async()=>{let x;try{x=JSON.parse($("imp").value);if(!x||typeof x!=="object"||!x.days)throw 0}catch(e){$("impMsg").textContent="这段文字不是有效的备份，请重新复制完整内容。";return}$("impMsg").textContent="正在恢复…";await applyBackup(x);$("impMsg").textContent="已恢复。"});
+$("codeExp").addEventListener("click",async()=>{$("codeImpBox").hidden=true;$("codeExpBox").hidden=false;$("codeOut").value="正在生成…";const code=await makeCode();$("codeOut").value=code;const s=summarize(S);$("codeInfo").textContent=`包含 ${s.n} 天记录${s.n?`（${fmt(s.first)} 到 ${fmt(s.last)}）`:""}、${s.w} 周复盘、${s.m} 个月体检 · 生成于 ${new Date().getHours()}:${pad(new Date().getMinutes())} · 共 ${code.length} 个字符。复制后可以发到微信“文件传输助手”或备忘录，再在另一台设备上粘贴。`;copyText(code,$("codeState"),$("codeOut"))});
+$("codeCopy").addEventListener("click",()=>copyText($("codeOut").value,$("codeState"),$("codeOut")));
+$("codeImpOpen").addEventListener("click",()=>{$("codeExpBox").hidden=true;$("codeImpBox").hidden=false;$("codeApply").hidden=true;$("codeMsg").textContent="";$("codeIn").focus()});
+let codePending=null;
+$("codeIn").addEventListener("input",()=>{codePending=null;$("codeApply").hidden=true;$("codeMsg").textContent=""});
+$("codeCheck").addEventListener("click",async()=>{codePending=null;$("codeApply").hidden=true;try{const x=await readCode($("codeIn").value);if(!x||typeof x!=="object"||!x.days)throw new Error("format");codePending=x;const s=summarize(x);const mine=summarize(S);$("codeMsg").innerHTML=`进度码没问题：包含 <b>${s.n} 天记录</b>${s.n?`（${fmt(s.first)} 到 ${fmt(s.last)}）`:""}、${s.w} 周复盘、${s.m} 个月体检${x.t?`，生成于 ${new Date(x.t).getMonth()+1}月${new Date(x.t).getDate()}日 ${new Date(x.t).getHours()}:${pad(new Date(x.t).getMinutes())}`:""}。<br>这台设备现在有 ${mine.n} 天记录。导入后，同一天的记录以进度码里的为准，其他记录保留。`;$("codeApply").hidden=false}catch(e){const r=e&&e.message;$("codeMsg").textContent=r==="empty"?"先把进度码粘贴进来。":r==="broken"?"进度码不完整或被改动了，请回到原设备重新复制一次，确认从头到尾都复制上了。":r==="old"?"这个浏览器太旧，读不了进度码。请换用最新版的 Chrome 或 Safari。":"这不是有效的进度码。进度码以 XQ 开头，请重新复制完整内容。"}});
+$("codeApply").addEventListener("click",async()=>{if(!codePending)return;$("codeApply").hidden=true;$("codeMsg").textContent="正在导入…";const n=summarize(codePending).n;await applyBackup(codePending);codePending=null;$("codeIn").value="";$("codeMsg").textContent=`导入完成，共 ${n} 天记录。可以去“今天”页看看。`});
 $("showWelcome").addEventListener("click",()=>{S.meta.onboarded=false;try{localStorage.removeItem("scarcity-welcome")}catch(e){}persist("meta");location.hash="today"});
 
 /* ---------- Diagnosis ---------- */
@@ -878,7 +912,13 @@ function openTool(id){filt="all";if(location.hash==="#tools"){renderTools();show
 document.addEventListener("click",e=>{const a=e.target.closest("a[data-go]");if(!a)return;e.preventDefault();openTool(a.dataset.go)});
 window.addEventListener("hashchange",route);
 renderAsks();renderChat();renderHelp();route();
-if(STANDALONE){$("topLead").textContent="把《稀缺》里的方法变成每天自动转起来的系统：早上 5 分钟启动，晚上 5 分钟收尾，每周日复盘，每月底体检。记录保存在这台设备上，可以随时备份。";const tut=document.querySelector(".tut");if(tut){const c=document.createElement("article");c.className="card";c.innerHTML='<h3>独立 App 版说明</h3><p>你现在用的是放在 GitHub 上的独立版，和 Claude 里的版本功能一样，只有两点不同：</p><ol class="steps"><li><b>记录存在这台设备上</b>，不会自动同步。换手机或清理浏览器数据前，去“设置”复制备份；在新设备上粘贴恢复。备份也可以粘贴到 Claude 版里，两边互相搬数据。</li><li><b>教练用“复制给 Claude”的方式</b>：在“教练”页点一个问题，App 会把问题和你最近的记录一起复制好，打开 Claude App 粘贴发送就行。</li></ol><p class="muted">下面教程里提到“云端”的地方，在独立版里都指“这台设备”。</p>';tut.prepend(c)}if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}}
+if(STANDALONE){const tut=document.querySelector(".tut");if(tut){const c=document.createElement("article");c.className="card";c.innerHTML='<h3>独立 App 版说明</h3><p>你现在用的是放在 GitHub 上的独立版，和 Claude 里的版本功能一样，只有两点不同：</p><ol class="steps"><li><b>记录存在这台设备上</b>，不会自动同步。换设备时，去“进度码”页点“导出进度”，在新设备上“导入进度”。和 Claude 版之间也能这样互相搬。</li><li><b>教练用“复制给 Claude”的方式</b>：在“教练”页点一个问题，App 会把问题和你最近的记录一起复制好，打开 Claude App 粘贴发送就行。</li></ol><p class="muted">下面教程里提到“云端”的地方，在独立版里都指“这台设备”。</p>';tut.prepend(c)}
+ if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+ const isStandaloneDisplay=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;let deferredInstall=null;
+ const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ if(!isStandaloneDisplay){if(iOS)$("installBtn").hidden=false;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").hidden=false})}
+ window.addEventListener("appinstalled",()=>{$("installBtn").hidden=true;$("installHelp").hidden=false;$("installHelp").textContent="已安装。以后从手机桌面的“稀缺”图标打开就行。"});
+ $("installBtn").addEventListener("click",async()=>{if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;return}const h=$("installHelp");h.hidden=!h.hidden;h.innerHTML=iOS?"<b>iPhone 安装步骤：</b>1. 确认是用 <b>Safari</b> 打开的这个页面；2. 点屏幕底部的“分享”按钮（方框加向上箭头）；3. 往下找到“添加到主屏幕”，点“添加”。之后桌面上会出现黄色的“稀缺”图标。":"<b>安装步骤：</b>用 Chrome 打开这个页面，点右上角三个点，选“安装应用”或“添加到主屏幕”。"})}
 initCloud();initCoach();
 }
 </script>
