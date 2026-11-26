@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>稀缺系统</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ffd23f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="稀缺">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a personal operating system you open twice a day, calm and practical
+   IDEA the book's suitcase plus a luggage-tag yellow band; four loops like stamps on a travel tag
+   PICTURE the live status strip of the four loops on Today; the packed suitcase on Month
+   COLOUR white ground, luggage-tag yellow, black ink, signal red for what to do now; night: dark leather
+   TYPE Noto Sans SC 900 titles + Noto Sans SC text
+   LAYOUT tabs in one scrolling row under the title; Today: strip, morning + evening, trend; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15130f);--ink:light-dark(#151515,#f2eee6);--soft:light-dark(#5b5750,#b9b2a5);--tag:light-dark(#ffd23f,#2b250f);--tagInk:light-dark(#151515,#ffd23f);--red:light-dark(#d9402a,#ff6a4d);--panel:light-dark(#ffffff,#1e1b16);--line:light-dark(#151515,#4a443a);--hatch:light-dark(#151515,#ffd23f);--wash:light-dark(#fff6d1,#221e14)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.2vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,h4{font-weight:900;letter-spacing:-.02em;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,4.6vw,48px)}
+h2{font-size:clamp(23px,3vw,30px)}
+h3{font-size:19px}
+h4{font-size:17px;margin-top:14px}
+p{margin:0}
+.lead{max-width:64ch;margin-top:8px;color:var(--soft)}
+.top{background:var(--tag);padding-bottom:0}
+.top .lead{color:var(--ink);opacity:.8}
+:root[data-theme=dark] .top h1{color:var(--tagInk)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top h1{color:var(--tagInk)}}
+.titlerow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between}
+.sync{font-size:14px;font-weight:700;padding:4px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);white-space:nowrap}
+.sync.warn{border-color:var(--red);color:var(--red)}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:12px 12px 0 0;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;border:2px solid transparent;border-bottom:0}
+nav a:hover{background:color-mix(in srgb,var(--bg) 40%,transparent)}
+nav a[aria-current=page]{background:var(--bg);border-color:var(--line)}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+section[data-view]{display:none}
+section[data-view].on{display:block}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.6vw,32px);margin-top:18px}
+.welcome{background:var(--wash);border:2px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+.welcome ol{margin:10px 0 0;padding-left:1.3em}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.loop{border:2px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.loop .st{font-size:32px;font-weight:900;line-height:1}
+.loop.done{background:var(--tag);color:var(--tagInk)}
+.loop.due{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.loop small{font-size:13px;opacity:.75}
+.loop a{color:inherit;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:0 15px;border-radius:22px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip.rec{border-color:var(--red);color:var(--red)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:7px 6px;border-radius:8px;cursor:pointer}
+.checks label:hover{background:var(--wash)}
+.checks input{width:20px;height:20px;margin-top:4px;flex:none;accent-color:var(--red)}
+.done-list input:checked+span{text-decoration:line-through;color:var(--soft)}
+.f{display:grid;gap:12px;margin-top:10px}
+.l{font-weight:700;display:block}
+.hint{font-weight:400;font-size:14px;color:var(--soft);display:block}
+input[type=text],textarea,select{font:inherit;font-size:16px;width:100%;min-height:46px;padding:9px 12px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);margin-top:6px}
+textarea{min-height:70px;resize:vertical}
+.scale{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.scale button{font:inherit;width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+.scale button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.btn{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border-radius:10px;border:2px solid var(--line);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.msg{background:var(--wash);border-radius:10px;padding:10px 12px;margin-top:10px}
+.msg:empty{display:none}
+.muted{color:var(--soft);font-size:14px}
+a.go{color:var(--red);font-weight:700;text-decoration:none;cursor:pointer}
+a.go:hover{text-decoration:underline}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:150px;margin-top:12px;border-bottom:2px solid var(--line)}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.bars i{display:block;width:100%;max-width:26px;background:var(--red);border-radius:4px 4px 0 0;min-height:2px}
+.bars b{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--ink);border:2px solid var(--panel);left:50%;transform:translate(-50%,50%)}
+.blab{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;font-size:12px;color:var(--soft);text-align:center;margin-top:4px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--red);margin-right:6px;vertical-align:-1px}
+.legend span.e::before{border-radius:50%;background:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:12px}
+.stat{border:2px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:30px;font-weight:900;line-height:1.1;white-space:nowrap}
+.stat span{font-size:14px;color:var(--soft)}
+.hist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.hist li{border-top:1px dashed var(--line);padding-top:8px}
+.mbar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin-top:6px}
+.mbar i{display:block;height:16px;border-radius:4px;background:var(--red)}
+.mbar span{text-align:right;font-variant-numeric:tabular-nums}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-size:clamp(38px,6vw,56px);font-weight:900;line-height:1;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;margin-top:16px}
+.card{border:2px solid var(--line);border-radius:14px;padding:18px;background:var(--panel);display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px}
+.card.hit{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;padding:1px 10px;border-radius:10px;background:var(--tag);color:var(--tagInk)}
+.tag.now{background:var(--red);color:#fff}
+.one{font-weight:700;font-size:17px}
+.start{background:var(--wash);border-radius:10px;padding:10px 12px}
+.start b{color:var(--red)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--red)}
+dl{margin:0;display:grid;gap:8px}
+dt{font-size:13px;color:var(--soft);font-weight:700}
+dd{margin:0}
+ol.steps{margin:0;padding-left:1.25em}
+ol.steps li{margin-top:4px}
+.ev{font-size:14px;color:var(--soft);border-top:1px dashed var(--line);padding-top:8px}
+.search{max-width:520px}
+.q3{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px;counter-reset:q}
+.q3 li{counter-increment:q;display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px}
+.q3 li::before{content:counter(q);font-weight:900;font-size:22px;line-height:1.2;color:var(--red)}
+.meter{height:12px;border-radius:6px;background:var(--wash);border:2px solid var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--red);width:0}
+.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.wk .tip{font-size:13px;color:var(--soft);margin-left:30px}
+pre.out{white-space:pre-wrap;background:var(--wash);border-radius:12px;padding:14px;font:15px/1.7 "Noto Sans SC",sans-serif;margin:10px 0 0;min-height:120px}
+.chat{display:grid;gap:12px;margin-top:14px;max-height:62vh;overflow-y:auto;padding:2px}
+.bubble{padding:12px 14px;border-radius:14px;white-space:pre-wrap;max-width:92%}
+.bubble.me{background:var(--ink);color:var(--bg);justify-self:end}
+.bubble.ai{background:var(--wash);border:2px solid var(--line);justify-self:start}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.toc a{font-size:14px;font-weight:700;color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:6px 12px;text-decoration:none}
+.tut{display:grid;gap:16px;margin-top:16px}
+.tut .card h3{font-size:20px}
+.tut table{border-collapse:collapse;width:100%;font-size:15px}
+.tut th,.tut td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.tut th{font-size:13px;color:var(--soft)}
+.tbl{overflow-x:auto}
+footer{font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.meter i,.bars i{transition:height .4s,width .4s}.pk{transition:width .45s ease,x .45s ease}}
+@media(max-width:980px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.wk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav a{padding:0 11px;font-size:14px}.grid{grid-template-columns:minmax(0,1fr)}.loop .st{font-size:24px}.blab span:nth-child(odd){visibility:hidden}.tut table{font-size:14px}}
+/* App shell */
+.dots{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.dot{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.dot.on{background:var(--ink);color:var(--bg)}
+.dot.today{box-shadow:0 0 0 3px var(--red)}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mini span{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.list{display:grid;gap:10px;margin-top:14px}
+.daycard{border:2px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.daycard h3{font-size:17px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.daycard p{font-size:15px;margin-top:4px}
+/* Flow */
+.flow{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.flow[hidden]{display:none}
+.flowtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(5vw,16px);padding-top:calc(12px + env(safe-area-inset-top,0px));border-bottom:2px solid var(--line)}
+.flowtop button{font:inherit;font-weight:700;background:none;border:0;color:var(--ink);min-height:44px;min-width:44px;cursor:pointer}
+.prog{flex:1;height:8px;border-radius:4px;background:var(--wash);border:1px solid var(--line);overflow:hidden;max-width:360px}
+.prog i{display:block;height:100%;background:var(--red)}
+.flowbody{flex:1;overflow-y:auto;padding:22px max(5vw,16px)}
+.flowbody .screen>h2{font-size:clamp(24px,6vw,30px)}
+.flowbody .sub{color:var(--soft);margin-top:6px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{font:inherit;font-size:17px;text-align:left;min-height:54px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.flowbody .chips .chip{min-height:46px;font-size:16px}
+.qlabel{font-weight:700;margin-top:20px;display:block}
+.flowfoot{display:flex;gap:10px;padding:12px max(5vw,16px);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));border-top:2px solid var(--line)}
+.flowfoot .btn{flex:1;min-height:54px;font-size:17px}
+.result{display:grid;gap:12px;margin-top:14px}
+.verdict{border:2px solid var(--red);border-radius:14px;padding:16px;background:var(--panel)}
+.verdict b{color:var(--red)}
+.hbar{display:grid;grid-template-columns:7em minmax(0,1fr) 2.5em;gap:8px;align-items:center;margin-top:6px;font-size:15px}
+.hbar i{display:block;height:14px;border-radius:4px;background:var(--red)}
+.hbar span{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<div class="titlerow"><h1>稀缺系统</h1><span class="sync" id="sync" role="status">正在连接云端…</span></div>
+<p class="lead" id="topLead">把《稀缺》里的方法变成每天自动转起来的系统：早上 5 分钟启动，晚上 5 分钟收尾，每周日复盘，每月底体检。记录自动存到云端，换设备也在。</p>
+<nav id="nav" aria-label="系统分区">
+<a href="#today">今天</a><a href="#diag">诊断</a><a href="#week">每周</a><a href="#month">每月</a><a href="#coach">教练</a><a href="#tools">工具库</a><a href="#help">遇到问题</a><a href="#plan">21 天起步</a><a href="#guide">教程</a><a href="#data">设置</a>
+</nav>
+</div>
+</header>
+
+<main>
+<section class="band" data-view="today">
+<div class="wrap">
+<h2 id="todayH">今天</h2>
+<div class="welcome" id="welcome" hidden>
+  <h3>欢迎使用稀缺系统，先花 1 分钟了解怎么用</h3>
+  <ol>
+    <li><b>现在</b>：在下面“早上启动”写下今天最重要的 1 件事，点“完成启动”。</li>
+    <li><b>今晚 22:00</b>：手机日历会提醒你，回到这页做“晚上收尾”，写下明天的第一件事。</li>
+    <li><b>这个周日 20:00</b>：去“每周”页复盘，可以让“教练”帮你分析。</li>
+    <li><b>月底</b>：去“每月”页体检，看看行李箱的余闲有没有变多。</li>
+    <li><b>不知道从哪开始</b>：跟着“21 天起步”，每天一件小事。</li>
+  </ol>
+  <div class="row"><button class="btn" type="button" id="welcomeOk">知道了，开始用</button><a class="btn ghost" href="#guide" style="display:inline-flex;align-items:center;text-decoration:none">看完整教程</a></div>
+</div>
+<div class="strip" id="strip"></div>
+<div class="two">
+  <div class="panel">
+    <h3>早上启动 · 5 分钟</h3>
+    <p class="muted">先定一件最重要的事，再给意外留出空间。</p>
+    <div class="f">
+      <div><label class="l" for="m-top">今天最重要的 1 件事<span class="hint">只写一件。做完它，今天就算赢。</span></label><input type="text" id="m-top" data-m="top"></div>
+      <div><label class="l" for="m-slot">把它放在哪个时段<span class="hint">放在你最清醒的时候，开始前不看消息。</span></label><input type="text" id="m-slot" data-m="slot" placeholder="比如：早上 7:00–8:00"></div>
+      <div><label class="l" for="m-blank">今天的空白时段<span class="hint">30 分钟不排事，用来接意外。</span></label><input type="text" id="m-blank" data-m="blank" placeholder="比如：晚上 8:30–9:00"></div>
+      <ul class="checks"><li><label><input type="checkbox" id="m-big" data-m="big"><span>今天有要做的大决定（花大钱、定方向、答应长期的事）</span></label></li></ul>
+      <div id="bigQ" hidden class="msg"><b>做决定前过一遍：</b><ol class="q3"><li>我现在脑子够用吗？累或焦虑就隔一夜。</li><li>一个月后、半年后的代价是什么？</li><li>能不能先回“我想一下，明天答复”？</li></ol><div class="row" style="margin-top:8px"><a class="go" href="#coach" data-ask="decide">让教练陪我过一遍</a></div></div>
+    </div>
+    <div class="row"><button class="btn" type="button" id="mDone">完成启动</button><span class="muted" id="mState"></span></div>
+  </div>
+  <div class="panel">
+    <h3>晚上收尾 · 5 分钟</h3>
+    <p class="muted">勾一勾、打个分，写下明天的第一件事，然后放下手机。</p>
+    <ul class="checks done-list" id="eChecks" style="margin-top:8px"></ul>
+    <div class="f">
+      <div><span class="l">今天的精力</span><span class="hint">1 = 很累，5 = 很清醒</span><div class="scale" id="sEnergy" data-s="energy"></div></div>
+      <div><span class="l">今天时间和钱有多紧</span><span class="hint">1 = 很宽松，5 = 喘不过气</span><div class="scale" id="sSqueeze" data-s="squeeze"></div></div>
+      <div><label class="l" for="e-note">一句话记录今天（可不填）<span class="hint">发生了什么意外、哪里卡住了。教练复盘时会用到。</span></label><input type="text" id="e-note" data-e="note"></div>
+      <div><label class="l" for="e-tom">明天的第一件事<span class="hint">明早会自动填进“最重要的 1 件事”。</span></label><input type="text" id="e-tom" data-e="tomorrow"></div>
+    </div>
+    <div class="row"><button class="btn" type="button" id="eDone">完成收尾</button><span class="muted" id="eState"></span></div>
+    <div class="msg" id="eMsg"></div>
+  </div>
+</div>
+<div class="two">
+  <div class="panel">
+    <h3>最近 14 天</h3>
+    <p class="muted">红柱是每天完成的小动作（满分 5），黑点是精力（满分 5）。</p>
+    <div class="bars" id="bars"></div>
+    <div class="blab" id="blab"></div>
+    <div class="legend"><span>完成的小动作</span><span class="e">精力</span></div>
+  </div>
+  <div class="panel" id="todayTool"></div>
+</div>
+</div>
+</section>
+
+<section class="band" data-view="diag">
+<div class="wrap">
+<h2>一周诊断</h2>
+<p class="lead">先不急着改，用 7 个晚上看清自己：最缺的是时间、钱还是精力，一周真正有多少时间能给副业，最容易被什么打乱。每晚 1 分钟，一屏一个问题。</p>
+<div class="two">
+  <div class="panel" id="dgMain"></div>
+  <div class="panel"><h3>诊断期间的记录</h3><div class="list" id="dgLog"></div></div>
+</div>
+<div class="panel" style="margin-top:18px">
+  <h3>诊断结果</h3>
+  <p class="muted" id="diagLead" style="margin-top:4px"></p>
+  <div class="result" id="diagOut"></div>
+</div>
+</div>
+</section>
+
+<section class="band" data-view="week">
+<div class="wrap">
+<h2 id="weekH">每周复盘</h2>
+<p class="lead">每周日晚上 20 分钟：先看数字，再回答 4 个问题，最后定下周计划。想要人陪着做，点“让教练帮我复盘”。</p>
+<div class="stats" id="wStats"></div>
+<div class="msg" id="wHint"></div>
+<div class="row"><a class="btn red" href="#coach" data-ask="week" style="display:inline-flex;align-items:center;text-decoration:none">让教练帮我复盘这周</a></div>
+<div class="two">
+  <div class="panel"><h3>复盘 4 问</h3><div class="f" id="wReview"></div></div>
+  <div class="panel"><h3>下周计划</h3><div class="f" id="wPlan"></div></div>
+</div>
+<div class="two">
+  <div class="panel">
+    <h3>生成的下周计划</h3>
+    <pre class="out" id="wOut"></pre>
+    <div class="row"><button class="btn" type="button" id="wCopy">复制计划</button><button class="btn ghost" type="button" id="wDone">完成本周复盘</button><span class="muted" id="wState" role="status"></span></div>
+  </div>
+  <div class="panel"><h3>过去几周</h3><ul class="hist" id="wHist"></ul></div>
+</div>
+</div>
+</section>
+
+<section class="band" data-view="month">
+<div class="wrap">
+<h2 id="monthH">每月体检</h2>
+<p class="lead">每月最后一天 30 分钟：重新量一次行李箱，检查三种缓冲，选下个月重点用的工具。</p>
+<div class="two">
+  <div class="panel" style="display:flex;flex-direction:column">
+    <div class="fig" role="img" aria-label="行李箱示意：已装满的部分和剩下的余闲"><svg id="svg"></svg></div>
+    <div class="row" style="align-items:baseline"><span class="big" id="slack">100%</span><span id="slackTxt"></span></div>
+  </div>
+  <div class="panel">
+    <h3>这个月最缺的是</h3>
+    <div class="chips" id="types"></div>
+    <h3>这个月有这些情况吗？</h3>
+    <ul class="checks" id="syms"></ul>
+  </div>
+</div>
+<div class="two">
+  <div class="panel"><h3>三种缓冲检查</h3><div class="f" id="buffers"></div></div>
+  <div class="panel">
+    <h3>下个月重点用的工具</h3>
+    <p class="muted">最多选 2 件。红框是根据你的勾选推荐的。</p>
+    <div class="chips" id="focus"></div>
+    <div class="msg" id="focusMsg"></div>
+    <div class="row"><button class="btn" type="button" id="mthDone">完成本月体检</button><a class="btn ghost" href="#coach" data-ask="month" style="display:inline-flex;align-items:center;text-decoration:none">让教练帮我看</a><span class="muted" id="mthState"></span></div>
+  </div>
+</div>
+<div class="panel" style="margin-top:18px"><h3>每月余闲变化</h3><div id="mHist"></div></div>
+</div>
+</section>
+
+<section class="band" data-view="coach">
+<div class="wrap">
+<h2>复盘教练</h2>
+<p class="lead">教练会读取你最近 14 天、本周和本月的记录，用书里的方法帮你分析。点一个常用问题，或者直接打字问。</p>
+<div class="two">
+  <div class="panel">
+    <div class="chips" id="asks"></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <form id="askForm" class="row" style="align-items:stretch">
+      <input type="text" id="askIn" placeholder="比如：这周老是被临时的事打断，怎么办？" aria-label="问教练" style="flex:1;min-width:200px;margin-top:0">
+      <button class="btn" type="submit" id="askBtn">发送</button>
+    </form>
+    <div class="row"><button class="link btn ghost" type="button" id="chatClear">清空对话</button><button class="btn ghost" type="button" id="showFull" hidden>显示完整内容</button><span class="muted" id="coachState"></span></div><pre class="out" id="fullOut" hidden></pre>
+  </div>
+  <div class="panel">
+    <h3>教练能帮你做什么</h3>
+    <ul class="checks">
+      <li style="padding:6px 0"><b>周复盘</b>：看你这周哪里在“救火”、哪里在“向未来借”，给下周 3 条建议。</li>
+      <li style="padding:6px 0"><b>月体检</b>：对比几个月的余闲变化，指出最该补的缓冲。</li>
+      <li style="padding:6px 0"><b>大决定</b>：陪你过一遍“带宽三问”。</li>
+      <li style="padding:6px 0"><b>今天很乱</b>：帮你从一堆事里挑出最重要的 1 件。</li>
+    </ul>
+    <p class="muted" style="margin-top:10px">教练每次都会重新读你的记录，不会记住上一次的对话。第一次使用时，Claude 会询问是否允许这个页面调用它。</p>
+    <p class="muted" style="margin-top:8px">也可以在任何 Claude 对话里说“做周复盘”，用“复盘教练”技能，聊得更深入。</p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" data-view="tools">
+<div class="wrap">
+<h2>工具库：15 件工具</h2>
+<p class="lead">每张卡先看一句话、白话解释和“今天 5 分钟先做”。展开看完整做法、例子、常见的坑和书里的证据。红框是你本月体检推荐的。</p>
+<div class="chips" id="filter"></div>
+<div class="grid" id="tools"></div>
+</div>
+</section>
+
+<section class="band" data-view="help">
+<div class="wrap">
+<h2>遇到问题，马上查</h2>
+<p class="lead">找到和你现在最像的情况，照着“马上做”来。</p>
+<input class="search" id="q" type="text" placeholder="输入关键词，比如：花呗、拖延、紧张、奖金" aria-label="搜索情况">
+<div class="grid" id="scen"></div>
+<p class="muted" id="noScen" hidden>没找到相近的情况，换个词试试，或者问问教练。</p>
+</div>
+</section>
+
+<section class="band" data-view="plan">
+<div class="wrap">
+<h2>21 天起步</h2>
+<p class="lead">刚开始用这套系统，就跟着它走：每天一件 5 到 15 分钟的小事。漏了一天没关系，接着做下一天。</p>
+<div class="meter" aria-hidden="true"><i id="planBar"></i></div>
+<p class="muted" id="planTxt" style="margin-top:6px"></p>
+<div class="wk" id="plan21"></div>
+<div class="panel" style="margin-top:18px">
+  <h3>一次性设置清单</h3>
+  <p class="muted">每项只做一次，之后一直自动帮你。</p>
+  <ul class="checks done-list" id="setup"></ul>
+</div>
+</div>
+</section>
+
+<section class="band" data-view="guide">
+<div class="wrap">
+<h2>使用教程</h2>
+<p class="lead">从零开始，一步步学会用这套系统。第一次用，按顺序看前三节就够了，大约 5 分钟。</p>
+<div class="toc">
+<a href="#guide" data-jump="g1">1. 这是什么</a><a href="#guide" data-jump="g2">2. 第一天怎么用</a><a href="#guide" data-jump="g3">3. 一周的节奏</a><a href="#guide" data-jump="g4">4. 每个页面详解</a><a href="#guide" data-jump="g5">5. 装到手机桌面</a><a href="#guide" data-jump="g6">6. 和 Claude 一起复盘</a><a href="#guide" data-jump="g7">7. 常见问题</a><a href="#guide" data-jump="g8">8. 一周诊断</a>
+</div>
+<div class="tut">
+<article class="card" id="g1">
+<h3>1. 这是什么：一套防止“越忙越乱、越缺越缺”的系统</h3>
+<p>《稀缺》这本书发现：人缺时间、缺钱的时候，注意力会被眼前的急事全部占住，看不见其他重要的事；脑子的“带宽”也会变少，更容易拖延、借钱、做错决定，结果越来越缺。</p>
+<p>靠意志力很难跳出来。书里给的办法是<b>改环境</b>：留出空间（余闲）、用提醒和默认设置把重要的事拉回眼前、在清醒的时候做决定。这套系统就是把这些办法变成每天固定的几个小动作。</p>
+<div class="tbl"><table>
+<thead><tr><th>循环</th><th>什么时候</th><th>多久</th><th>在哪做</th></tr></thead>
+<tbody>
+<tr><td>早上启动</td><td>每天 07:45</td><td>5 分钟</td><td>“今天”页左边</td></tr>
+<tr><td>晚上收尾</td><td>每天 22:00</td><td>5 分钟</td><td>“今天”页右边</td></tr>
+<tr><td>每周复盘</td><td>周日 20:00</td><td>20 分钟</td><td>“每周”页</td></tr>
+<tr><td>每月体检</td><td>月底 20:30</td><td>30 分钟</td><td>“每月”页</td></tr>
+</tbody></table></div>
+<p class="muted">这四个时间已经放进你的手机日历，到点会提醒。时间不合适，直接在手机日历里改。</p>
+</article>
+
+<article class="card" id="g2">
+<h3>2. 第一天怎么用（跟着做一遍）</h3>
+<h4>早上（或者现在）</h4>
+<ol class="steps">
+<li>打开“今天”页。</li>
+<li>在“今天最重要的 1 件事”写一件事。只能写一件，比如“整理好周报”或“给工厂发询价”。</li>
+<li>在“把它放在哪个时段”写下你最清醒的时间，比如“早上 9:00–10:00”。</li>
+<li>在“今天的空白时段”写一段 30 分钟不排事的时间，用来接意外。</li>
+<li>如果今天要花大钱或做重要决定，勾上“今天有要做的大决定”，按提示过一遍三个问题。</li>
+<li>点“完成启动”。最上面的“早上启动”会变成黄色的“已完成”。</li>
+</ol>
+<h4>晚上 22:00</h4>
+<ol class="steps">
+<li>手机日历提醒后，打开“今天”页的“晚上收尾”。</li>
+<li>勾选今天做到的小动作。做到 3 个就很好，不用全勾。</li>
+<li>点数字给今天的精力和紧张程度打分。</li>
+<li>想记的话，用一句话写下今天的意外或卡点。</li>
+<li>写下“明天的第一件事”，点“完成收尾”。</li>
+<li>看一眼下面“给明天的建议”，然后放下手机睡觉。</li>
+</ol>
+<p class="start"><b>小提示：</b>第二天早上打开时，“最重要的 1 件事”已经自动填好了昨晚写的内容，确认或改一下就行。</p>
+</article>
+
+<article class="card" id="g3">
+<h3>3. 一周和一个月的节奏</h3>
+<h4>周日晚上：每周复盘（20 分钟）</h4>
+<ol class="steps">
+<li>打开“每周”页，先看最上面的数字：几天启动、几天收尾、平均精力，以及最常漏掉的小动作。</li>
+<li>点“让教练帮我复盘这周”，教练会读取你这周的记录，给出分析和 3 条建议。</li>
+<li>回答“复盘 4 问”，每个问题一两句话就够。</li>
+<li>填“下周计划”：最重要的 1 件事、拆成的小结果和日期、每天的空白时段等。</li>
+<li>点“复制计划”，贴到备忘录；再点“完成本周复盘”。</li>
+</ol>
+<h4>月底：每月体检（30 分钟）</h4>
+<ol class="steps">
+<li>打开“每月”页，选这个月最缺的是什么，勾选这个月出现过的情况。行李箱图会显示还剩多少余闲。</li>
+<li>做“三种缓冲检查”：时间、钱、精力各选一项。偏薄的会提示用哪件工具。</li>
+<li>选下个月重点用的 1 到 2 件工具。之后“今天”页的“今日工具”会轮流显示它们。</li>
+<li>点“完成本月体检”。底部“每月余闲变化”会多一行，可以和上个月比。</li>
+</ol>
+</article>
+
+<article class="card" id="g4">
+<h3>4. 每个页面详解</h3>
+<div class="tbl"><table>
+<thead><tr><th>页面</th><th>用来做什么</th><th>什么时候打开</th></tr></thead>
+<tbody>
+<tr><td><b>诊断</b></td><td>一周诊断：每晚 6 个小问题，自动算出你的瓶颈</td><td>诊断那一周的每晚</td></tr>
+<tr><td><b>今天</b></td><td>顶部四格显示四个循环做没做；早上启动、晚上收尾；最近 14 天的完成情况和精力；今日工具</td><td>每天两次</td></tr>
+<tr><td><b>每周</b></td><td>本周统计、复盘 4 问、下周计划、往期记录</td><td>周日晚上</td></tr>
+<tr><td><b>每月</b></td><td>行李箱自测、三种缓冲检查、选下月重点工具、每月余闲变化</td><td>月底</td></tr>
+<tr><td><b>教练</b></td><td>让 Claude 读你的记录，帮你复盘、做决定、理清今天</td><td>需要人帮你想的时候</td></tr>
+<tr><td><b>工具库</b></td><td>15 件工具的白话解释、5 分钟第一步、完整做法、例子和常见坑</td><td>想深入了解某个方法</td></tr>
+<tr><td><b>遇到问题</b></td><td>17 种常见情况的“马上做”步骤，可以搜索</td><td>突然遇到麻烦</td></tr>
+<tr><td><b>21 天起步</b></td><td>刚开始的 21 天，每天一件小事；一次性设置清单</td><td>前三周每天看一眼</td></tr>
+<tr><td><b>设置</b></td><td>查看云端同步状态，导出或恢复备份</td><td>很少用</td></tr>
+</tbody></table></div>
+<p class="muted">顶部右上角的小标签显示保存状态：“已同步到云端”表示记录已经安全保存。</p>
+</article>
+
+<article class="card" id="g5">
+<h3>5. 把它装到手机桌面，像 App 一样打开</h3>
+<h4>iPhone（Safari）</h4>
+<ol class="steps"><li>用 Safari 打开这个页面的链接，并登录 Claude。</li><li>点底部的“分享”按钮（方框加向上箭头）。</li><li>往下找到“添加到主屏幕”，点“添加”。</li></ol>
+<h4>安卓（Chrome）</h4>
+<ol class="steps"><li>用 Chrome 打开这个页面的链接，并登录 Claude。</li><li>点右上角的三个点。</li><li>选“添加到主屏幕”或“安装应用”。</li></ol>
+<p class="muted">在 Claude App 里也能直接打开这个链接。建议把链接收藏在手机日历提醒里，日程备注里已经附上了。</p>
+</article>
+
+<article class="card" id="g6">
+<h3>6. 和 Claude 一起复盘</h3>
+<p>有两种方式，都能读取你在系统里的记录：</p>
+<ol class="steps">
+<li><b>页面里的“教练”</b>：适合快速问。点常用问题或打字，几秒就有回答。</li>
+<li><b>Claude 对话里的“复盘教练”技能</b>：适合深入聊。保存技能后，在任何对话里说“做周复盘”“做月体检”或“看看我这周的记录”，Claude 会读取你的云端记录，一问一答带你复盘，还能把定好的下周计划直接写回这个系统。</li>
+</ol>
+</article>
+
+<article class="card" id="g7">
+<h3>7. 常见问题</h3>
+<dl>
+<dt>我的记录存在哪里？别人能看到吗？</dt><dd>存在这个页面的云端数据库里，只有你自己能读写。就算你把链接分享给别人，别人也看不到你的记录。</dd>
+<dt>换手机或换电脑，记录还在吗？</dt><dd>在。只要登录同一个 Claude 账号打开这个链接，看到的就是同一份记录。</dd>
+<dt>右上角显示“仅存本机”是什么意思？</dt><dd>说明这次没连上云端（比如没登录）。记录会先存在这台设备上，下次连上云端时会自动补传。</dd>
+<dt>漏了好几天没打卡怎么办？</dt><dd>不用补，从今天接着做就行。连续几天都做不到，说明带宽被占满了，这周只保留“每天留一块空白”一条。</dd>
+<dt>提醒的时间不合适？</dt><dd>在手机日历里直接改那几个“稀缺系统”日程的时间，系统本身不受影响。</dd>
+<dt>教练会记住我说过的话吗？</dt><dd>不会。教练每次都重新读你的记录，对话本身不保存。想留下的内容，写进“一句话记录今天”或每周复盘里。</dd>
+<dt>以前在旧版本里的记录呢？</dt><dd>第一次在这台设备上打开新版本时，旧记录会自动搬到云端。</dd>
+</dl>
+</article>
+<article class="card" id="g8">
+<h3>8. 一周诊断（可选，推荐先做）</h3>
+<p>在用这套系统之前，先花一周看清自己的真实情况，再决定重点改哪里。</p>
+<ol class="steps">
+<li>打开“诊断”标签，点“开始一周诊断”，今天就是第 1 天。</li>
+<li>每晚 22:00 收尾时，点“开始记录”。一屏一个问题，共 6 个：能自己支配多少时间、有没有被打乱、有没有推后的事、精力和什么时候最清醒、钱紧不紧、明天第一件事。大多点一下就行。</li>
+<li>漏了某天，在右边“诊断期间的记录”里点“补记”。</li>
+<li>下面的“诊断结果”会随着记录自动更新：最主要的瓶颈、最该先改的工具、时间花在哪、最常被什么打乱、精力节奏。满 5 天就比较准。</li>
+<li>点“让教练解读”，或者在 Claude 对话里说“看诊断结果”，我会给你最该先改的一件事。</li>
+</ol>
+</article>
+</div>
+</div>
+</section>
+
+<section class="band" data-view="data">
+<div class="wrap">
+<h2>设置与备份</h2>
+<p class="lead" id="dataLead">记录会自动同步到云端。下面的备份是额外的保险，一般用不到。</p>
+<div class="two">
+  <div class="panel">
+    <h3>导出备份</h3>
+    <textarea id="exp" readonly style="min-height:160px;font-size:13px" aria-label="备份内容"></textarea>
+    <div class="row"><button class="btn" type="button" id="expCopy">复制备份</button><span class="muted" id="expState" role="status"></span></div>
+  </div>
+  <div class="panel">
+    <h3>恢复备份</h3>
+    <p class="muted">把之前复制的备份文字粘贴进来。恢复后会同步到云端，覆盖同一天、同一周、同一月的记录。</p>
+    <textarea id="imp" style="min-height:160px;font-size:13px" aria-label="粘贴备份"></textarea>
+    <div class="row"><button class="btn" type="button" id="impBtn">恢复这份备份</button><button class="btn ghost" type="button" id="showWelcome">重新显示新手引导</button></div>
+    <div class="msg" id="impMsg"></div>
+  </div>
+</div>
+</div>
+</section>
+</main>
+<div class="flow" id="flow" hidden role="dialog" aria-modal="true" aria-label="今晚的记录">
+  <div class="flowtop"><button type="button" id="fClose" aria-label="关闭">✕</button><div class="prog"><i id="fProg"></i></div><span class="muted" id="fStep"></span></div>
+  <div class="flowbody"><div class="screen" id="fBody"></div></div>
+  <div class="flowfoot"><button class="btn ghost" type="button" id="fPrev">上一步</button><button class="btn" type="button" id="fNext">下一步</button></div>
+</div>
+
+<footer class="band">
+<div class="wrap">依据塞德希尔·穆来纳森、埃尔德·沙菲尔《稀缺：我们是如何陷入贫穷与忙碌的》整理。书中数字为原书实验结果；系统流程、做法和例子是在书中方法基础上的建议。</div>
+</footer>
+
+<script>
+{
+
+const TN={time:"时间",money:"金钱",mind:"精力",people:"人际",any:"通用"};
+const TOOLS=[
+{id:"slack",name:"留余闲",t:["time","money"],one:"别把时间和钱排满，留出接意外的空间。",plain:"箱子塞满了，一点意外就会全盘打乱。留出来的空白就叫“余闲”，它不是浪费，是保险。",start:"打开日历，在明天找 30 分钟，写上“空白，不排事”。",when:"计划总被打乱；一出意外就要借钱或熬夜补。",steps:["每天留一块 30 到 60 分钟的空白，写进日历。","出门的路程多算 10 分钟。","每月发工资先存一小笔应急钱（哪怕 200 元），单独放一个账户。","空白没被意外用掉，就拿来做重要但不急的事。"],eg:"晚上 7 点到 9 点做副业，只排到 8 点半，留半小时接加班或拖延。",trap:"看到空白就忍不住塞新任务。空白要像约会一样写进日历。",ev:"道路占用约 70% 时最顺，超过 83% 一脚急刹就会堵车。排得最满的计划不是好计划。"},
+{id:"er",name:"专用救火时段",t:["time"],one:"给突发的事单独留一个固定时段。",plain:"突发的事单个猜不到，但每周加起来的量差不多。与其让它们随时打断你，不如给它们一个专门的“急诊室”。",start:"回想上周，被临时的事占了大概几小时？写下这个数。",when:"每天都被临时消息、临时任务打断。",steps:["估出每周临时事的总时间。","每周固定留出这么多时间，比如每天下午 4 点到 5 点。","临时事先记下来，除非真紧急，都放到这个时段做。","其他时段专心做计划内的事。"],eg:"客户消息不秒回，统一在中午 12 点和下午 5 点集中回复。",trap:"把所有事都当成“真紧急”。问自己：等到那个时段再做，会出大事吗？",ev:"医院手术室全满时，专门空出一间接急诊，接诊率反而立刻上升 5.1%，下午 3 点后的手术少了 45%。"},
+{id:"tube",name:"提醒拉回来",t:["any"],one:"重要但不急的事，要靠提醒才看得见。",plain:"忙的时候，人只看得见眼前的急事，书里叫“管窥”。体检、学习、存钱这类不急的事会被一直往后推，所以要用提醒把它们拉到眼前。",start:"写下 3 件重要但一直没做的事，各设一个手机提醒。",when:"某件事已经说了好几个月“下次再做”。",steps:["列出重要但不急的事。","每件拆到“10 分钟就能开始”的第一步。","设固定时间的提醒，写清具体做什么。","能找人提醒更好，比如朋友互相督促。"],eg:"提醒不写“学习”，写“周六 10 点：看课程第 3 节，20 分钟”。",trap:"提醒写得太模糊，一看到就想划掉。",ev:"每月只发一条储蓄提醒短信，就让人们的储蓄额提高了 6%。"},
+{id:"default",name:"设成自动",t:["any"],one:"让“忘了”也等于“做对了”。",plain:"与其每次都记得做对，不如把正确的选择设成默认。就算忘了，它照样发生。",start:"打开银行 App，设一笔发薪日自动转存。",when:"存钱、还款、按时做某件事总是忘。",steps:["发薪日自动转存固定金额。","所有账单设成自动还款。","固定要做的事设成每周循环的日程。","家里只放你希望自己吃的东西。"],eg:"工资到账当天自动转 10% 到另一张卡，平时不去看那张卡。",trap:"自动转存金额太大，月底又转回来。宁小勿大，先从一定能坚持的金额开始。",ev:"养老储蓄计划改成默认加入后，参与率超过 80%；需要主动报名的公司只有 45%。"},
+{id:"once",name:"做一次就好",t:["any"],one:"能做一次解决的，就别靠每天坚持。",plain:"每天都要做对的事，最容易在忙的时候断掉。把它变成做一次就长期有效的决定。",start:"写下一件你“每天都要忍住”或“每天都要记得”的事。",when:"一件事靠意志力坚持，总是几天就断。",steps:["列出需要每天坚持的事。","问自己：能不能用一次购买、预订、报名或请人来代替？","去做那一次。","把“每天要想起来”的部分删掉。"],eg:"不想吃零食：在超市就不买，而不是每晚忍住。想陪家人：报一个每周固定的活动。",trap:"为一次性方案花大钱。先找最便宜的一次性办法。",ev:"意志力像肌肉，用多了会累。在零食旁边忍了一阵的人，之后吃冰激凌多得多。"},
+{id:"cool",name:"冷静期",t:["money","people"],one:"会后悔的决定，先放一晚。",plain:"冲动买东西、借钱、草率答应别人，都是“做一次就挖坑”的事。给它们加一道等待。",start:"定一个金额，比如 300 元：超过就先放购物车 48 小时。",when:"想冲动消费、想分期、别人找你帮忙或合作。",steps:["定好你的冷静金额和等待时间。","别人请你帮忙，先回“我想一下，明天回你”。","借钱或分期前，算出一共要多付多少钱。","等待结束还想要、还愿意，再做。"],eg:"“这个合作听起来不错，我明晚前给你答复。”",trap:"冷静期里反复刷商品页。放进购物车就关掉页面。",ev:"书中建议给借贷、买车这类决定设冷静期：越缺的时候，人越容易选权宜之计，也越容易被它伤到。"},
+{id:"dead",name:"切碎截止日期",t:["time"],one:"太远的期限，约等于没有期限。",plain:"截止日期快到时，人最专注。所以把一个远期限拆成很多近期限，让专注每周都来一次。",start:"拿一件一个月内要完成的事，写出第一周要交出的小结果。",when:"前几周很松，最后几天熬夜赶工。",steps:["写下最终目标和日期。","拆成每周一个看得见的小结果。","每个小结果定死日期。","告诉一个人，或者发到自己的群里。"],eg:"“一个月完成一份调研”：第 1 周列出 20 个选项，第 2 周筛到 5 个，第 3 周算清成本，第 4 周写结论。",trap:"自己给自己宽限。自己定的期限往往太松，宁可定紧一点。",ev:"同样 3 周，每周交一篇的人比最后一起交的人错误找得更多、赚得更多；自己选截止日期的人，比被规定截止日期的人少赚 25%。"},
+{id:"peak",name:"好脑子做难事",t:["mind"],one:"难事放在你最清醒的时候。",plain:"脑子的“带宽”一天里会变。最清醒的时段，要留给需要思考的事，别拿来回消息。",start:"想一想：一天里哪 1 到 2 小时脑子最清楚？写下来。",when:"晚上做重要的事，效率低、错误多。",steps:["找出你的高带宽时段。","把需要判断的事放进去：做方案、谈判、写东西、算账。","开始前不看工作消息。","累的时段做轻松的事：整理资料、回消息。"],eg:"早上 7 点到 8 点算账做决定，晚上下班后只整理表格。",trap:"“先快速看一眼消息”再开始。一看，脑子就被拉走了。",ev:"作者为写书专门留出早上，却先看了邮件，结果那段时间一直心神不宁。"},
+{id:"tired",name:"累时不做大决定",t:["mind","money"],one:"脑子满了，大事就说“晚点再定”。",plain:"为钱或工作焦虑的时候，判断力真的会下降。不是你笨，是带宽被占满了。",start:"定一条规则：超过某个金额、或影响超过一个月的决定，必须隔一夜。",when:"刚加完班、睡不好、在为钱发愁，又要做重要决定。",steps:["给自己的“大决定”下个定义。","焦虑的时候，只做小的、能撤回的决定。","把大决定排到清醒的时候：休息后、发薪后。","做决定前，过一遍“带宽三问”。"],eg:"加班到 10 点还在纠结要不要花一大笔钱：今天不定，明早再看。",trap:"被人催“今天必须定”。真需要你，多等一天不会消失。",ev:"只是想到一笔难凑的 3000 美元，低收入者的测验成绩就像 IQ 掉了 13 到 14 分，比通宵不睡还严重。"},
+{id:"rule",name:"少做选择",t:["mind"],one:"用规则代替纠结。",plain:"每做一个选择都要耗脑力。把天天重复的选择变成固定规则，省下脑子给真正重要的事。",start:"写下一个你每天都在纠结的小选择，给它定一条规则。",when:"小事也要纠结很久；一天下来很累，却没做什么。",steps:["找出反复出现的选择：吃什么、几点收工、要不要加班。","每个定一条规则。","每周固定半天“休息日”，完全不碰工作。","选项太多时，先砍到 2 到 3 个再选。"],eg:"工作日晚上 10 点后不开电脑；周日下午固定休息。",trap:"一下定太多规则。规则越复杂越容易放弃，一次只加一条。",ev:"犹太人的安息日时间固定、不用选择，所以真能休息；节食规则越复杂，人越容易放弃。"},
+{id:"payfirst",name:"宽裕时先准备",t:["money","time"],one:"手头宽松的时候，最容易埋下以后的坑。",plain:"书里说“贫穷始于富足”：钱刚到账、项目刚结束时最松懈，到了月底和下一个截止日期就会紧张。宽裕时就要先为紧张时做准备。",start:"下次发工资，先把存款和固定支出转走，剩下的才是能花的。",when:"发薪后花得松、月底紧；项目刚结束很闲，之后又赶。",steps:["钱一到，先“付给自己”：存款、应急钱、固定支出。","奖金、回款这类一次性收入，分成几份按月用。","闲下来的那几周，用来推进重要的事、存缓冲。","月初就做好大额支出的计划，别拖到月底。"],eg:"年终奖 1.2 万，不一次花掉，每月多给自己 1000 元预算。",trap:"“这次多花点没关系，下月再省。”",ev:"甘蔗农收获后花得松，到了收获前一个月，78% 的人要去当铺当东西。"},
+{id:"borrow",name:"别向未来借",t:["money","time"],one:"今天省下的，明天要连本带利还。",plain:"借钱、分期、把今天的事推到明天、随便应付一下，都是向未来借。好处现在就看得见，代价在以后，看不见。",start:"下次想分期前，写下：下个月要还多少、从哪笔钱还。",when:"想用分期或借钱救急；想把今天的事推到明天；想随便糊弄一下。",steps:["借之前写下还款来源，和还完后还剩多少。","推迟一件事之前问：明天真的会更有空吗？","匆忙修补之前问：会不会还要修第二次？","实在要借，选金额最小、时间最短的。"],eg:"手机坏了：分期买新的之前，先问修一下要多少钱。",trap:"“就这一次。”借新还旧，就是这样开始的。",ev:"书中的桑德拉借新还旧，6 个月同时背了 6 笔贷款；匆忙修理的机器，每台至少要修 3 次。"},
+{id:"future",name:"现在承诺以后",t:["money","any"],one:"对以后大方，比对现在容易，好好利用这一点。",plain:"让人现在多存钱很难，但答应“以后涨工资时多存”很容易。趁你正想做的这一刻，把以后的行动定下来。",start:"写下：下次涨薪或收入增加时，多存的比例是多少。",when:"现在挤不出钱或时间，但又想开始。",steps:["现在就定好收入增加后的储蓄比例。","现在就在下个月的日历上，给重要的事预约时间。","趁着正想做的这一刻，马上设好：提醒、自动转存、报名。"],eg:"看完一本书很想学习，当场报名、付款、设好每周的学习时间。",trap:"“等我有空再设置。”到那时，你已经被别的急事占满了。",ev:"“为明天储蓄更多”计划里，超过 75% 的员工加入，到第 3 次涨薪时，储蓄率翻了 3 倍多。"},
+{id:"relax",name:"别太用力",t:["people"],one:"太想表现好，反而会发挥失常。",plain:"太在意结果时，注意力全在“我表现得怎么样”，反而说不好话。把注意力放到对方身上，会自然很多。",start:"下次见人之前，准备 3 个想问对方的问题。",when:"面试、谈判、见客户、社交时很紧张。",steps:["提前准备好要点，到场后不再反复演练。","把注意力放在听对方说话、追问细节上。","用固定的社交安排，代替临时鼓起勇气。","结束后只记一条下次改进的地方。"],eg:"谈判时先问对方“你们最在意的是什么？”，而不是一直想自己下一句说什么。",trap:"脑子里一直在演练，结果没听见对方说了什么。",ev:"孤独的人知道录音会被打分时显得无趣，不知道时和常人一样有趣；NBA 球员鲍文有一季罚球命中率仅 40%，三分球却有 44%。"},
+{id:"others",name:"体谅别人的带宽",t:["people"],one:"别人“不靠谱”，可能只是脑子被占满了。",plain:"一个人缺钱、缺时间时，忘事、出错、回复慢都会变多，不一定是态度问题。帮对方少动点脑，事情会顺很多。",start:"把下一条要发给别人的消息，改成具体的数字、日期和一个明确的问题。",when:"同事、客户、合作方、家人反复出错或回复很慢。",steps:["先别下“态度差”“能力差”的结论。","消息写具体：数字、日期、要对方做的一件事。","帮对方少走几步：填好表、给好模板、约好时间。","重要的事，提前再提醒一次。"],eg:"不说“尽快发过来”，说“请在 12 月 5 日前发给我，只要第 2 页的数据”。",trap:"一次发一大段要求，对方抓不住重点。",ev:"给借款人看具体要付多少钱而不是年利率，借的人明显少了；帮低收入毕业生当场填好助学金表格，上大学的比例增加了 29%。"}
+];
+const T=Object.fromEntries(TOOLS.map(t=>[t.id,t]));
+const SYMS=[
+["fire","总有做不完的事，一件接一件救火",["slack","er","dead"]],
+["last","重要的事总拖到最后一刻",["dead","future","payfirst"]],
+["ignore","体检、学习、复盘这类事一直没做",["tube","default","once"]],
+["broke","月底钱紧，会先用花呗或分期撑过去",["borrow","payfirst","default"]],
+["shock","一点意外就打乱全部计划",["slack","er"]],
+["dull","下班后脑子转不动，容易冲动或发脾气",["peak","tired","rule"]],
+["impulse","冲动买东西或答应别人后，事后后悔",["cool","once"]],
+["dither","小事也要纠结很久才能决定",["rule","tired"]],
+["choke","重要场合太紧张，发挥失常",["relax"]],
+["blame","总觉得身边的人不靠谱",["others"]]
+];
+const SCEN=[
+{q:"月底没钱了，想用花呗或分期撑一下",k:"钱 花呗 分期 借钱 月底 信用卡",d:["先列出这个月必须付的钱，其余的能推就推。","真要借，写下下个月从哪笔钱还、还完还剩多少。","选金额最小、时间最短的方式。","下个月工资一到，先存一小笔应急钱。"],t:["borrow","payfirst","slack"]},
+{q:"加完班很累，还要做副业或学习",k:"累 加班 副业 学习 晚上 精力",d:["今晚只做轻松的事：整理资料、列清单。","需要判断的事写下来，留到明早清醒时做。","早点睡，睡眠不足会让第二天更钝。"],t:["peak","tired"]},
+{q:"计划又被突发的事打乱了",k:"打乱 意外 突发 临时 计划",d:["先处理真正紧急的那一件，别的放一放。","从明天起，每天留 30 分钟空白。","记下这周临时事一共占了多少时间。"],t:["slack","er"]},
+{q:"一件重要的事拖了好几个月没做",k:"拖延 一直没做 重要 体检 学习",d:["把它拆到 10 分钟就能开始的第一步。","今天就设一个写清楚做什么的提醒。","能设成自动或一次搞定的，就别靠记。"],t:["tube","default","once"]},
+{q:"截止日期还很远，现在提不起劲",k:"截止 提不起劲 拖延 远",d:["把目标拆成每周一个小结果。","第一周的小结果定死日期，告诉一个人。","别给自己宽限。"],t:["dead"]},
+{q:"很想冲动买一个东西",k:"冲动 买 消费 购物 双十一",d:["放进购物车，关掉页面。","48 小时后再看还想不想要。","问自己：买它，要放弃什么？"],t:["cool"]},
+{q:"有人找我帮忙或合作，但我已经很忙",k:"帮忙 合作 答应 拒绝 忙",d:["先回：“我想一下，明天答复你。”","看看日历里还有没有空白。","想清楚：答应它，会挤掉哪件事？"],t:["cool","slack"]},
+{q:"要做一个重要决定，心里很乱",k:"决定 纠结 乱 选择 大事",d:["过一遍首页的“带宽三问”。","今天不定，睡一晚再说。","写下一个月后、半年后的代价。"],t:["tired"]},
+{q:"拿到奖金、年终奖或一笔回款",k:"奖金 年终奖 回款 收入 钱多",d:["先存进应急钱，补满再说。","剩下的分成几份，按月使用。","留出下一阶段肯定要花的钱。"],t:["payfirst"]},
+{q:"刚忙完一阵，突然很闲",k:"闲 空 忙完 放松",d:["趁现在存缓冲：时间和钱都是。","推进一件重要但不急的事。","提前开始下一个任务的第一步。"],t:["payfirst","tube"]},
+{q:"每天都在救火，越忙越乱",k:"救火 忙 乱 来不及",d:["这周先不接新事。","每天留一个固定的救火时段。","找出一个反复出问题的地方，彻底修好它。"],t:["er","slack","borrow"]},
+{q:"想存钱，但总是存不下",k:"存钱 存不下 储蓄 理财",d:["设发薪日自动转存，从小金额开始。","应急钱单独放一个账户。","以后涨薪时，多存一部分。"],t:["default","payfirst","future"]},
+{q:"小事也纠结半天，很累",k:"纠结 选择 累 犹豫",d:["给反复出现的小选择定一条规则。","选项砍到 2 到 3 个再选。","每周留半天完全不做决定。"],t:["rule"]},
+{q:"见客户、谈判或面试时很紧张",k:"紧张 谈判 客户 面试 社交",d:["准备 3 个想问对方的问题。","到场后专心听对方，别一直演练。","结束后只记一条改进点。"],t:["relax"]},
+{q:"觉得合作的人很不靠谱",k:"不靠谱 同事 客户 合作方 出错 回复慢",d:["先别下结论，对方可能只是太忙。","把要求写成具体数字、日期和一件事。","帮对方少走几步：给模板、给表格。"],t:["others"]},
+{q:"想开始一个新习惯，总坚持不了",k:"习惯 坚持 运动 早起 自律",d:["能不能变成做一次就好的事？","趁现在就设好：报名、提醒、自动化。","规则只定一条，越简单越好。"],t:["once","future","rule"]},
+{q:"晚上睡不着，脑子里全是事",k:"睡不着 失眠 焦虑 脑子乱",d:["把所有待办写到纸上，让它们离开脑子。","写下明天要做的第一件事。","明天先不做大决定。"],t:["tired","tube"]}
+];
+const SETUP=["工资到账日自动转存一笔","所有固定账单设成自动还款","建一个只在意外时动用的应急账户","日程里固定一块每天的空白时段","给 3 件重要但不急的事设提醒","定一条大额消费的冷静期规则","把每天最清醒的 1 到 2 小时留给难事","定好下次涨薪时多存的比例"];
+const DAILY=[["今天日程里留了一块空白","slack","空白接住意外，一点小事就不会全盘打乱。"],["难事放在了清醒的时段","peak","脑子清醒时做判断，错得少、做得快。"],["做了一件重要但不急的事，哪怕 10 分钟","tube","不急的事最容易被一直推后，每天推一点就不会欠债。"],["累的时候没做大决定，没冲动消费","tired","累和焦虑会让判断力下降，像 IQ 掉了十几分。"],["睡前写下明天的第一件事","dead","把事情写下来，脑子才能放下，也睡得更好。"]];
+const PLAN=[
+["第 1 周：腾出空间","先给生活留出余闲，意外来了才接得住。",[["写下你最近最缺的是时间、钱还是精力","home"],["在日历上每天留一块 30 分钟空白","slack"],["记一下这几天被临时事占了多少时间","er"],["设一笔发薪日自动转存，金额宁小勿大","default"],["开一个只放应急钱的账户","slack"],["找出你一天中最清醒的 1 到 2 小时","peak"],["回顾：这周哪件意外被空白接住了？","slack"]]],
+["第 2 周：把重要的事拉回来","让不急但重要的事，重新回到眼前。",[["列出 3 件重要但一直没做的事","tube"],["每件拆出一个 10 分钟就能开始的第一步","tube"],["给这 3 件事各设一个具体的提醒","tube"],["把一件要每天坚持的事，变成做一次就好","once"],["定一条冷静期规则，比如 300 元以上等 48 小时","cool"],["定下每周半天的固定休息时间","rule"],["回顾：哪件拖了很久的事终于开始了？","tube"]]],
+["第 3 周：让系统自己运转","把好习惯变成规则和默认，不再靠意志力。",[["把一个大目标拆成每周一个小截止日期","dead"],["把本周的小结果告诉一个人","dead"],["定一条规则：大决定一律隔一夜","tired"],["把一条要发给别人的消息改得更具体","others"],["写下下次收入增加时多存的比例","future"],["趁现在宽裕，做一件为以后准备的事","payfirst"],["总回顾：留下最有用的 3 件工具，继续用","home"]]]
+];
+const WF=[["main","本周最重要的 1 件事","只写一件。其他都可以让路。"],["mini","拆成本周要交出的小结果和日期","比如：周三前列出 10 个选项；周六前筛到 3 个。"],["blank","每天的空白时段","比如：每天晚上 8:30–9:00 不排事。"],["fire","本周的救火时段","临时的事都放到这里处理。"],["peak","清醒时段要做的难事","需要判断、思考的事放这里。"],["remind","要设提醒的重要但不急的事","写清具体做什么、几点做。"],["no","本周不做的事 / 冷静期","比如：不接新活；300 元以上先等 48 小时。"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const dk=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const mk=d=>d.getFullYear()+"-"+pad(d.getMonth()+1);
+const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+const wk=d=>dk(monday(d));
+const fmt=k=>{const p=k.split("-");return `${+p[1]}月${+p[2]}日`};
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const COLS=["days","weeks","months"];
+const STANDALONE=!(window.claude&&window.claude.use);
+
+/* ---------- Storage: cloud db with local fallback ---------- */
+const LS="scarcity-system";
+function loadLocal(){let s=null;try{s=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){}
+ if(!s){s={days:{},weeks:{},months:{},setup:[],plan:[]};try{const g=k=>JSON.parse(localStorage.getItem("scarcity2-"+k)||"null");const log=g("log")||{};for(const k in log)s.days[k]={checks:log[k]};s.setup=g("setup")||[];s.plan=g("plan")||[];const sy=g("syms");if(sy)s.months[mk(new Date())]={syms:sy,type:g("type")||"all"};const w=g("week");if(w)s.weeks[wk(new Date())]={plan:w}}catch(e){}}
+ for(const k of COLS)if(!s[k]||typeof s[k]!=="object")s[k]={};
+ if(!s.meta)s.meta={setup:s.setup||[],plan:s.plan||[]};delete s.setup;delete s.plan;
+ if(!Array.isArray(s.meta.setup))s.meta.setup=[];if(!Array.isArray(s.meta.plan))s.meta.plan=[];return s}
+let S=loadLocal();
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+let db=null,cloudReady=false;const timers={},busy={},again={};
+function setSync(t,warn){const el=$("sync");el.textContent=t;el.classList.toggle("warn",!!warn)}
+function pathOf(c,id){return c==="meta"?"meta/settings":c+"/"+id}
+function persist(c,id){saveLocal();if(!db)return;const k=pathOf(c,id);clearTimeout(timers[k]);setSync("保存中…");timers[k]=setTimeout(()=>{delete timers[k];flush(c,id)},700)}
+async function flush(c,id){const k=pathOf(c,id);if(busy[k]){again[k]=true;return}busy[k]=true;
+ const body=c==="meta"?clone(S.meta):clone(S[c][id]);
+ try{await db.doc(k).set(body);if(!Object.keys(timers).length)setSync("已同步到云端")}
+ catch(e){if(e&&e.code==="unavailable"){setTimeout(()=>flush(c,id),1500+Math.random()*1500)}else if(e&&e.code==="quota_exceeded"){setSync("云端空间已满",true)}else{setSync("未能保存到云端，已存本机",true)}}
+ busy[k]=false;if(again[k]){again[k]=false;flush(c,id)}}
+const pendingKey=(c,id)=>{const k=pathOf(c,id);return timers[k]||busy[k]};
+function mergeCol(c,snap){const cloud={};snap.docs.forEach(d=>{cloud[d.id]=clone(d.data())});const local=S[c];const out={};
+ for(const id in cloud)out[id]=pendingKey(c,id)&&local[id]?local[id]:cloud[id];
+ const toUpload=[];for(const id in local)if(!(id in cloud)){out[id]=local[id];toUpload.push(id)}
+ S[c]=out;saveLocal();return toUpload}
+async function initCloud(){
+ let cap=null;try{cap=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){cap=null}
+ if(!cap){if(STANDALONE){setSync("已保存在本机");$("dataLead").textContent="这是独立 App 版，记录保存在这台设备的浏览器里。换手机、清理浏览器数据前，请先在这里复制备份；也可以把备份粘贴到 Claude 版里，两边互相搬数据。";}else{setSync("仅存本机",true);$("dataLead").textContent="这次没有连上云端（可能没登录 Claude），记录先存在这台设备上，连上后会自动补传。"}return}
+ db=cap;setSync("正在读取云端…");let first={};let loadTimer=setTimeout(()=>{if(!cloudReady)setSync("暂时连不上云端，先存本机",true)},10000);
+ COLS.forEach(c=>{db.collection(c).onSnapshot(snap=>{const up=mergeCol(c,snap);if(!snap.metadata.fromCache&&!first[c]){first[c]=true;up.forEach(id=>persist(c,id));check()}rerender()},e=>{setSync("云端连接中断，已存本机",true)})});
+ db.doc("meta/settings").onSnapshot(snap=>{if(snap.exists){const m=clone(snap.data());if(!pendingKey("meta"))S.meta={...m,setup:m.setup||[],plan:m.plan||[]}}if(!snap.metadata.fromCache&&!first.meta){first.meta=true;if(!snap.exists)persist("meta");check()}saveLocal();rerender()},e=>{});
+ function check(){if(COLS.every(c=>first[c])&&first.meta){cloudReady=true;clearTimeout(loadTimer);if(!Object.keys(timers).length)setSync("已同步到云端")}}
+}
+let current="today";
+function rerender(){const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.type!=="checkbox")return;renderView(current)}
+
+/* ---------- helpers ---------- */
+const now=new Date(),TK=dk(now),WK=wk(now),MK=mk(now);
+const day=k=>S.days[k]||(S.days[k]={});
+const week=k=>S.weeks[k]||(S.weeks[k]={});
+const month=k=>{if(!S.months[k]){const prev=Object.keys(S.months).sort().filter(x=>x<k).pop();S.months[k]={syms:prev?[...(S.months[prev].syms||[])]:[],type:prev?S.months[prev].type||"all":"all"}}return S.months[k]};
+function prefillTop(){const y=new Date(now);y.setDate(y.getDate()-1);const t=S.days[TK],yd=S.days[dk(y)];if((!t||!t.top)&&yd&&yd.tomorrow){day(TK).top=yd.tomorrow;return true}return false}
+const tlink=id=>`<a class="go" data-go="${id}" href="#tools">${T[id].name}</a>`;
+function recs(syms,type){const sc={};SYMS.forEach(([k,,ids])=>{if(syms.includes(k))ids.forEach((id,i)=>sc[id]=(sc[id]||0)+3-i)});if(type&&type!=="all")TOOLS.forEach(t=>{if(sc[t.id]&&t.t.includes(type))sc[t.id]+=1});return Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,4).map(e=>e[0])}
+const slackOf=syms=>Math.max(5,100-(syms||[]).length*10);
+function setVal(el,v){if(el===document.activeElement)return;if(el.type==="checkbox"){el.checked=!!v}else if(el.value!==(v||""))el.value=v||""}
+function copyText(txt,stateEl,selEl){const ok=()=>{stateEl.textContent="已复制"};const fail=()=>{try{if(selEl.select)selEl.select();else{const r=document.createRange();r.selectNodeContents(selEl);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}stateEl.textContent="已选中，请长按或按 Ctrl+C 复制"};try{navigator.clipboard.writeText(txt).then(ok,fail)}catch(e){fail()}}
+
+/* ---------- Today ---------- */
+function streak(){let n=0;const d=new Date(now);if(!(S.days[TK]||{}).eDone)d.setDate(d.getDate()-1);while((S.days[dk(d)]||{}).eDone){n++;d.setDate(d.getDate()-1)}return n}
+function renderStrip(){const t=S.days[TK]||{},w=S.weeks[WK]||{},m=S.months[MK]||{};const isSun=now.getDay()===0,last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()===now.getDate();
+ const L=[["早上启动",t.mDone,"每天 07:45","#today",!t.mDone&&now.getHours()<14],["晚上收尾",t.eDone,`每天 22:00 · 连续 ${streak()} 天`,"#today",!t.eDone&&now.getHours()>=18],["本周复盘",w.done,"每周日 20:00","#week",!w.done&&isSun],["本月体检",m.done,"每月最后一天 20:30","#month",!m.done&&last]];
+ $("strip").innerHTML=L.map(([n,d,when,href,due])=>`<div class="loop${d?" done":""}${due?" due":""}"><span class="st">${d?"已完成":"未完成"}</span><b>${n}</b><small>${when}</small>${d?"":`<a href="${href}">${due?"现在去做":"去看看"}</a>`}</div>`).join("")}
+function renderToday(){if(prefillTop())persist("days",TK);const t=S.days[TK]||{};
+ $("todayH").textContent=`今天 · ${now.getMonth()+1}月${now.getDate()}日 周${"日一二三四五六"[now.getDay()]}`;
+ let seen=false;try{seen=localStorage.getItem("scarcity-welcome")==="1"}catch(e){}$("welcome").hidden=!!(S.meta.onboarded||seen);
+ document.querySelectorAll("[data-m]").forEach(el=>setVal(el,t[el.dataset.m]));$("bigQ").hidden=!t.big;$("mState").textContent=t.mDone?"今天已启动":"";
+ const ch=new Set(t.checks||[]);$("eChecks").innerHTML=DAILY.map(([txt],i)=>`<li><label><input type="checkbox" data-i="${i}" ${ch.has(i)?"checked":""}><span>${txt}</span></label></li>`).join("");
+ [["energy","sEnergy"],["squeeze","sSqueeze"]].forEach(([k,id])=>{$(id).innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${t[k]===n}" aria-label="${n} 分">${n}</button>`).join("")});
+ setVal($("e-tom"),t.tomorrow);setVal($("e-note"),t.note);$("eState").textContent=t.eDone?"今天已收尾":"";$("eMsg").innerHTML=t.eDone?advice(t):"";
+ renderStrip();renderBars();renderTodayTool()}
+function advice(t){const a=[];const n=(t.checks||[]).length;if(t.energy&&t.energy<=2)a.push(`今天很累，明天先别做大决定，难事放在最清醒的时段（${tlink("tired")}）。`);if(t.squeeze&&t.squeeze>=4)a.push(`时间和钱都很紧：明天一定留出空白，别用借来的钱或时间解决问题（${tlink("slack")}、${tlink("borrow")}）。`);if(n<=2)a.push(`今天只完成 ${n} 个小动作，没关系。明天只盯一件：留一块空白。`);if(!a.length)a.push(`今天完成 ${n} 个小动作，状态不错。趁宽裕，推进一件重要但不急的事（${tlink("payfirst")}）。`);return"<b>给明天的建议：</b>"+a.join("")}
+function renderBars(){let b="",l="";for(let i=13;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);const x=S.days[dk(d)]||{};const c=(x.checks||[]).length,e=x.energy||0;b+=`<div title="${d.getMonth()+1}/${d.getDate()}：完成 ${c}，精力 ${e||"未记"}"><i style="height:${c/5*100}%"></i>${e?`<b style="bottom:${e/5*100}%"></b>`:""}</div>`;l+=`<span>${d.getDate()}</span>`}$("bars").innerHTML=b;$("blab").innerHTML=l}
+function renderTodayTool(){const m=S.months[MK]||{};const focus=(m.focus||[]).filter(id=>T[id]);const idx=Math.floor(now/864e5);const id=focus.length?focus[idx%focus.length]:TOOLS[idx%TOOLS.length].id;const t=T[id];
+ $("todayTool").innerHTML=`<p class="muted">${focus.length?"本月重点工具":"今日工具"}</p><h3>${t.name}</h3><p class="one" style="margin-top:6px">${t.one}</p><p style="margin-top:6px">${t.plain}</p><p class="start" style="margin-top:10px"><b>今天 5 分钟先做：</b>${t.start}</p><p style="margin-top:10px">${tlink(id)} · 看完整做法</p>`}
+document.querySelectorAll("[data-m]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const t=day(TK);t[el.dataset.m]=el.type==="checkbox"?el.checked:el.value;if(el.dataset.m==="big")$("bigQ").hidden=!el.checked;persist("days",TK)}));
+$("mDone").addEventListener("click",()=>{const t=day(TK);if(!(t.top||"").trim()){$("mState").textContent="先写下今天最重要的 1 件事";$("m-top").focus();return}t.mDone=true;persist("days",TK);renderToday()});
+$("eChecks").addEventListener("change",e=>{const t=day(TK),s=new Set(t.checks||[]),i=+e.target.dataset.i;e.target.checked?s.add(i):s.delete(i);t.checks=[...s].sort();persist("days",TK);renderBars()});
+[["sEnergy","energy"],["sSqueeze","squeeze"]].forEach(([id,k])=>$(id).addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;day(TK)[k]=+b.dataset.v;persist("days",TK);renderToday()}));
+[["e-tom","tomorrow"],["e-note","note"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{day(TK)[k]=e.target.value;persist("days",TK)}));
+$("eDone").addEventListener("click",()=>{day(TK).eDone=true;persist("days",TK);renderToday()});
+$("welcomeOk").addEventListener("click",()=>{S.meta.onboarded=true;try{localStorage.setItem("scarcity-welcome","1")}catch(e){}persist("meta");$("welcome").hidden=true;$("m-top").focus()});
+
+/* ---------- Week ---------- */
+const WQ=[["catch","这周哪件意外，被空白接住了？","没有被接住的，下周给它留个位置。"],["pushed","哪件重要的事又被推后了？","把它拆到 10 分钟能开始，放进下周计划。"],["borrowed","这周哪里“向未来借”了？","借了钱、推了事、匆忙糊弄了什么。"],["stop","下周想停止做的一件事","比如：不再在晚上 10 点后回工作消息。"]];
+function weekDays(k){const m=new Date(k+"T00:00:00");return[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return dk(d)})}
+function weekStats(k){const ds=weekDays(k).map(x=>S.days[x]||{});const closed=ds.filter(d=>d.eDone).length,started=ds.filter(d=>d.mDone).length;const logged=ds.filter(d=>(d.checks||[]).length||d.energy);const avg=logged.length?logged.reduce((a,d)=>a+(d.checks||[]).length,0)/logged.length:0;const es=ds.map(d=>d.energy).filter(Boolean);const ea=es.length?es.reduce((a,b)=>a+b,0)/es.length:0;const qs=ds.map(d=>d.squeeze).filter(Boolean);const qa=qs.length?qs.reduce((a,b)=>a+b,0)/qs.length:0;const miss=DAILY.map((_,i)=>logged.filter(d=>!(d.checks||[]).includes(i)).length);const mi=logged.length?miss.indexOf(Math.max(...miss)):-1;return{closed,started,avg,ea,qa,mi}}
+function renderWeek(){const w=S.weeks[WK]||{};const days=weekDays(WK);$("weekH").textContent=`每周复盘 · ${fmt(days[0])} – ${fmt(days[6])}`;const st=weekStats(WK);
+ $("wStats").innerHTML=[[`${st.started}/7`,"天完成早上启动"],[`${st.closed}/7`,"天完成晚上收尾"],[st.avg?st.avg.toFixed(1):"–","平均每天完成小动作（满分 5）"],[st.ea?st.ea.toFixed(1):"–","平均精力（满分 5）"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("wHint").innerHTML=st.mi>=0?`这周最常漏掉的是“${DAILY[st.mi][0]}”。下周可以重点用：${tlink(DAILY[st.mi][1])}。`:"这周还没有打卡记录。从今晚的收尾开始就好。";
+ if(!$("wReview").children.length){$("wReview").innerHTML=WQ.map(([k,l,h])=>`<div><label class="l" for="wq-${k}">${l}<span class="hint">${h}</span></label><textarea id="wq-${k}" data-wq="${k}"></textarea></div>`).join("");$("wPlan").innerHTML=WF.map(([k,l,h])=>`<div><label class="l" for="wp-${k}">${l}<span class="hint">${h}</span></label><textarea id="wp-${k}" data-wp="${k}"></textarea></div>`).join("")}
+ WQ.forEach(([k])=>setVal($("wq-"+k),(w.review||{})[k]));WF.forEach(([k])=>setVal($("wp-"+k),(w.plan||{})[k]));
+ $("wState").textContent=w.done?"本周已复盘":"";renderWeekOut();renderWeekHist()}
+function planText(p){const f=WF.filter(([k])=>(p[k]||"").trim());return f.length?"下周计划\n\n"+f.map(([k,l])=>`【${l}】\n${p[k].trim()}`).join("\n\n"):""}
+function renderWeekOut(){$("wOut").textContent=planText((S.weeks[WK]||{}).plan||{})||"在右上方填写，这里会自动生成可以复制的计划。"}
+function renderWeekHist(){const ks=Object.keys(S.weeks).filter(k=>k!==WK).sort().reverse().slice(0,8);$("wHist").innerHTML=ks.length?ks.map(k=>{const w=S.weeks[k],st=weekStats(k);const main=((w.plan||{}).main||"").trim();return`<li><b>${fmt(k)} 这周</b>　收尾 ${st.closed}/7 天${st.ea?` · 精力 ${st.ea.toFixed(1)}`:""}${main?`<br><span class="muted">计划的重点：${esc(main)}</span>`:""}</li>`}).join(""):`<li class="muted">还没有往期记录。完成第一次复盘后，这里会显示每周的变化。</li>`}
+$("wReview").addEventListener("input",e=>{const k=e.target.dataset.wq;if(!k)return;const w=week(WK);(w.review||(w.review={}))[k]=e.target.value;persist("weeks",WK)});
+$("wPlan").addEventListener("input",e=>{const k=e.target.dataset.wp;if(!k)return;const w=week(WK);(w.plan||(w.plan={}))[k]=e.target.value;persist("weeks",WK);renderWeekOut()});
+$("wDone").addEventListener("click",()=>{week(WK).done=true;persist("weeks",WK);$("wState").textContent="本周已复盘"});
+$("wCopy").addEventListener("click",()=>copyText($("wOut").textContent,$("wState"),$("wOut")));
+
+/* ---------- Month ---------- */
+const BUF=[["time","时间缓冲：每天有没有一块空白？",["每天都有","有时有","几乎没有"]],["money","钱的缓冲：应急钱够几个月的生活费？",["3 个月以上","1 到 3 个月","不到 1 个月","还没有"]],["mind","精力缓冲：这个月睡眠够吗？",["大多数天够","一半的天够","常常不够"]]];
+const BUFTIP={time:["slack","er"],money:["payfirst","default"],mind:["peak","tired"]};const WEAK={time:1,money:2,mind:1};
+function renderMonth(){const m=month(MK);$("monthH").textContent=`每月体检 · ${now.getFullYear()}年${now.getMonth()+1}月`;
+ $("types").innerHTML=[["all","都缺一点"],["time","时间"],["money","金钱"],["mind","精力"],["people","人际"]].map(([k,v])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===m.type}">${v}</button>`).join("");
+ $("syms").innerHTML=SYMS.map(([k,txt])=>`<li><label><input type="checkbox" data-k="${k}" ${(m.syms||[]).includes(k)?"checked":""}><span>${txt}</span></label></li>`).join("");
+ const b=m.buffers||{};$("buffers").innerHTML=BUF.map(([k,l,opts])=>`<div><label class="l" for="b-${k}">${l}</label><select id="b-${k}" data-b="${k}"><option value="">请选择</option>${opts.map((o,i)=>`<option value="${i}" ${b[k]===i?"selected":""}>${o}</option>`).join("")}</select></div>`).join("")+`<div class="msg" id="bufMsg"></div>`;
+ $("mthState").textContent=m.done?"本月已体检":"";renderSlack();renderFocus();renderBufMsg();renderMonthHist()}
+function renderSlack(){const p=slackOf(month(MK).syms);$("slack").textContent=p+"%";$("slackTxt").textContent=p>=80?"余闲充足。正是存缓冲、推进重要的事的好时候。":p>=50?"箱子快满了。下个月先腾出一点空，再加新任务。":"几乎没有余闲。一点意外就会落后一步，下个月先减负。";draw()}
+function bufTips(b){return BUF.filter(([k])=>b[k]!=null&&b[k]>=WEAK[k])}
+function renderBufMsg(){const b=month(MK).buffers||{};const t=bufTips(b).map(([k,l])=>`${l.split("：")[0]}偏薄，可以用 ${BUFTIP[k].map(tlink).join("、")}`);$("bufMsg").innerHTML=t.length?t.join("。")+"。":(Object.keys(b).length===3?"三种缓冲都还可以，继续保持。":"")}
+function renderFocus(){const m=month(MK);const r=recs(m.syms||[],m.type);const f=m.focus||[];$("focus").innerHTML=TOOLS.map(t=>`<button class="chip${r.includes(t.id)&&!f.includes(t.id)?" rec":""}" type="button" data-f="${t.id}" aria-pressed="${f.includes(t.id)}">${t.name}</button>`).join("");$("focusMsg").innerHTML=f.length?`下个月“今天”页的“今日工具”会轮流显示：${f.map(tlink).join("、")}。`:r.length?`推荐：${r.map(tlink).join("、")}。`:"在上面勾选情况后，这里会给出推荐。"}
+function renderMonthHist(){const ks=Object.keys(S.months).sort().slice(-12);$("mHist").innerHTML=ks.map(k=>{const p=slackOf(S.months[k].syms);const[y,m]=k.split("-");return`<div class="mbar"><b>${y.slice(2)}年${+m}月</b><i style="width:${p}%"></i><span>${p}%</span></div>`}).join("")+`<p class="muted" style="margin-top:8px">每月体检后这里会多一行，越长代表余闲越多。</p>`}
+$("types").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;month(MK).type=b.dataset.k;persist("months",MK);renderMonth()});
+$("syms").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;const m=month(MK),s=new Set(m.syms||[]);e.target.checked?s.add(k):s.delete(k);m.syms=[...s];persist("months",MK);renderSlack();renderFocus();renderMonthHist()});
+$("buffers").addEventListener("change",e=>{const k=e.target.dataset.b;if(!k)return;const m=month(MK);if(!m.buffers)m.buffers={};if(e.target.value==="")delete m.buffers[k];else m.buffers[k]=+e.target.value;persist("months",MK);renderBufMsg()});
+$("focus").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;const m=month(MK);let f=m.focus||[];const id=b.dataset.f;f=f.includes(id)?f.filter(x=>x!==id):[...f,id].slice(-2);m.focus=f;persist("months",MK);renderFocus()});
+$("mthDone").addEventListener("click",()=>{month(MK).done=true;persist("months",MK);$("mthState").textContent="本月已体检"});
+const s=$("svg");
+function draw(){const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const syms=(S.months[MK]||{}).syms||[];const fill=Math.min(.95,syms.length*.1);const m=Math.min(28,W*.06),hw=Math.min(W*.22,110);const x0=m,y0=H*.2,cw=W-2*m,ch=H-y0-m;const ix=x0+14,iy=y0+16,iw=cw-28,ih=ch-32,used=iw*fill;const cols=["var(--red)","var(--ink)","var(--soft)"];const bw=syms.length?used/syms.length:0;let b="",bx=ix;syms.forEach((k,i)=>{const hh=ih*(.62+((i*37)%30)/100);b+=`<rect class="pk" x="${bx+2}" y="${iy+ih-hh}" width="${Math.max(0,bw-4)}" height="${hh}" rx="6" fill="${cols[i%3]}"/>`;bx+=bw});const sx=ix+used,sw=iw-used;const lab=W<420?"余闲":"余闲：没装东西的空间";
+ s.innerHTML=`<defs><pattern id="h" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="var(--hatch)" stroke-width="2" opacity=".35"/></pattern></defs><rect x="${W/2-hw/2}" y="${y0-H*.12}" width="${hw}" height="${H*.16}" rx="14" fill="none" stroke="var(--ink)" stroke-width="8"/><rect x="${x0}" y="${y0+6}" width="${cw}" height="${ch}" rx="22" fill="var(--ink)" opacity=".12"/><rect x="${x0}" y="${y0}" width="${cw}" height="${ch}" rx="22" fill="var(--tag)" stroke="var(--ink)" stroke-width="3"/><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="12" fill="var(--panel)"/>${b}${sw>8?`<rect class="pk" x="${sx}" y="${iy}" width="${sw}" height="${ih}" rx="10" fill="url(#h)"/>`:""}<rect x="${x0+cw*.22}" y="${y0-4}" width="14" height="${ch+8}" rx="4" fill="var(--ink)"/><rect x="${x0+cw*.78-14}" y="${y0-4}" width="14" height="${ch+8}" rx="4" fill="var(--ink)"/>${sw>90?`<rect x="${sx+sw/2-lab.length*8-10}" y="${iy+ih/2-17}" width="${lab.length*16+20}" height="30" rx="15" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="${sx+sw/2}" y="${iy+ih/2+5}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${lab}</text>`:""}`}
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+/* ---------- Coach ---------- */
+const ASKS={week:"帮我复盘这一周：我做得好的地方、在“救火”或“向未来借”的迹象、下周最该做的 3 件事。",month:"帮我做这个月的体检：余闲和三种缓冲的情况怎么样？下个月最该补哪一块，用哪 1 到 2 件工具？",today:"我今天事情很多、很乱。根据我的记录，帮我挑出今天最重要的 1 件事，并告诉我该留多少空白。",decide:"我今天要做一个重要决定。请陪我过一遍“带宽三问”，一次只问我一个问题。",stuck:"我最近总是坚持不下来。看看我的记录，哪一个最小的改变最值得先做？"};
+const ASKL=[["week","复盘这周"],["month","月度体检"],["today","今天很乱"],["decide","要做大决定"],["stuck","总坚持不下来"]];
+const SYM_L=Object.fromEntries(SYMS.map(([k,t])=>[k,t]));
+function contextText(){const L=[];L.push(`今天是 ${TK}（周${"日一二三四五六"[now.getDay()]}）。`);L.push("【最近 14 天记录】");for(let i=13;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);const k=dk(d),x=S.days[k];if(!x){L.push(`${k}：无记录`);continue}const done=(x.checks||[]).map(j=>DAILY[j][0].split("，")[0]);L.push(`${k}：启动${x.mDone?"✓":"✗"} 收尾${x.eDone?"✓":"✗"}；最重要的事：${x.top||"未写"}；时段：${x.slot||"-"}；空白：${x.blank||"-"}；小动作 ${(x.checks||[]).length}/5（${done.join("、")||"无"}）；精力 ${x.energy||"-"}/5；紧张度 ${x.squeeze||"-"}/5；记录：${x.note||"-"}${diagLine(x)}；明天第一件：${x.tomorrow||"-"}`)}
+ const w=S.weeks[WK]||{},st=weekStats(WK);L.push("【本周】"+`启动 ${st.started}/7，收尾 ${st.closed}/7，平均精力 ${st.ea?st.ea.toFixed(1):"-"}，平均紧张度 ${st.qa?st.qa.toFixed(1):"-"}，最常漏掉：${st.mi>=0?DAILY[st.mi][0]:"-"}`);WQ.forEach(([k,l])=>{const v=(w.review||{})[k];if(v)L.push(`${l} ${v}`)});const pt=planText(w.plan||{});if(pt)L.push(pt);
+ const m=S.months[MK]||{};L.push("【本月体检】"+`余闲 ${slackOf(m.syms)}%；勾选的情况：${(m.syms||[]).map(k=>SYM_L[k]).join("；")||"无"}`);const b=m.buffers||{};BUF.forEach(([k,l,o])=>{if(b[k]!=null)L.push(`${l} ${o[b[k]]}`)});if((m.focus||[]).length)L.push("本月重点工具："+m.focus.map(id=>T[id].name).join("、"));
+ const ms=Object.keys(S.months).sort().slice(-6);if(ms.length>1)L.push("【每月余闲】"+ms.map(k=>`${k} ${slackOf(S.months[k].syms)}%`).join("，"));
+ L.push("【工具库】"+TOOLS.map(t=>`${t.name}：${t.one}`).join("；"));return L.join("\n")}
+const SYS="你是“稀缺系统”里的复盘教练，依据《稀缺：我们是如何陷入贫穷与忙碌的》一书的方法（管窥、带宽、余闲、借用、稀缺陷阱）帮用户复盘。用户是上班族，业余时间还在做其他事。要求：用简单直白的中文；只根据下面的记录说话，记录里没有的不要编；先说一句她做到了什么，再指出记录里“救火”“向未来借”“缺余闲”“带宽不够”的具体迹象（引用日期和她写的内容）；建议最多 3 条，每条都是明天或下周就能做的小动作，并注明对应的工具名；不说教、不给医疗或投资建议；如果用户要你一次问一个问题，就只问一个问题然后等她回答；回答控制在 350 字以内，不用 Markdown 符号，用“1.”“2.”这样的编号。";
+let chat=[],sampler=null,abortC=null,lastFull="";
+function renderAsks(){$("asks").innerHTML=ASKL.map(([k,l])=>`<button class="chip" type="button" data-a="${k}">${l}</button>`).join("")}
+function renderChat(){$("chat").innerHTML="";if(!chat.length){const p=document.createElement("p");p.className="muted";p.textContent="点上面的常用问题，或者在下面打字。教练会先读你的记录再回答。";$("chat").appendChild(p);return}chat.forEach(m=>{const d=document.createElement("div");d.className="bubble "+(m.role==="user"?"me":"ai");d.textContent=m.show||m.content;$("chat").appendChild(d)});$("chat").scrollTop=$("chat").scrollHeight}
+async function ask(text){text=(text||"").trim();if(!text)return;if(!sampler){const full=`${SYS}\n\n以下是我在系统里的记录：\n${contextText()}\n\n我的问题：${text}`;chat.push({role:"user",content:text,show:text});chat.push({role:"assistant",content:"",show:"已把你的问题和最近的记录一起复制好了。\n打开 Claude App，新建对话，长按粘贴后发送，就能得到教练的分析。\n\n如果没有复制成功，点下面的“显示完整内容”，手动全选复制。"});renderChat();copyText(full,$("coachState"),$("chat"));lastFull=full;$("showFull").hidden=false;return}
+ const first=!chat.length;const content=first?`${SYS}\n\n以下是她在系统里的记录：\n${contextText()}\n\n她的问题：${text}`:text;
+ chat.push({role:"user",content,show:text});const reply={role:"assistant",content:"",show:"正在读你的记录…"};chat.push(reply);renderChat();
+ $("askBtn").disabled=true;$("coachState").textContent="";
+ const msgs=chat.slice(0,-1).map(m=>({role:m.role,content:m.content}));
+ abortC=new AbortController();
+ try{const r=await sampler(msgs,{cache:false,signal:abortC.signal,onText:({text})=>{reply.show=text.replace(/\*\*/g,"");reply.content=text;const last=$("chat").lastElementChild;if(last)last.textContent=reply.show;$("chat").scrollTop=$("chat").scrollHeight}});reply.content=r.text;reply.show=r.text.replace(/\*\*/g,"").replace(/^#+\s*/gm,"")}
+ catch(e){chat.splice(-2,2);$("askIn").value=text;$("coachState").textContent=e&&e.code==="rate_limited"?"问得太快了，稍等一会儿再试。":e&&e.code==="not_granted"?"没有获得调用 Claude 的许可。刷新页面后，在弹出的提示里选择允许。":(e&&e.name==="AbortError")?"":"这次没能拿到回答，请稍后再试。"}
+ $("askBtn").disabled=false;renderChat()}
+$("asks").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)ask(ASKS[b.dataset.a])});
+$("askForm").addEventListener("submit",e=>{e.preventDefault();const v=$("askIn").value;$("askIn").value="";ask(v)});
+$("chatClear").addEventListener("click",()=>{if(abortC)abortC.abort();chat=[];renderChat();$("askBtn").disabled=false});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-ask]");if(!a)return;e.preventDefault();location.hash="coach";setTimeout(()=>{chat=[];ask(ASKS[a.dataset.ask])},50)});
+async function initCoach(){try{sampler=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sampler=null}if(!sampler){$("coachState").textContent=STANDALONE?"独立 App 版：点问题后会把记录复制好，粘贴到 Claude App 里发送即可。":"教练需要在登录 Claude 的情况下使用。"}}
+$("showFull").addEventListener("click",()=>{const o=$("fullOut");o.hidden=!o.hidden;o.textContent=lastFull;if(!o.hidden){const r=document.createRange();r.selectNodeContents(o);const s=getSelection();s.removeAllRanges();s.addRange(r)}});
+
+/* ---------- Tools / Help / Plan ---------- */
+let filt="all";
+function renderTools(){const m=S.months[MK]||{};const r=[...new Set([...(m.focus||[]),...recs(m.syms||[],m.type)])];$("filter").innerHTML=[["all","全部"],["time","时间"],["money","金钱"],["mind","精力"],["people","人际"],["any","通用"]].map(([k,v])=>`<button class="chip" type="button" data-f="${k}" aria-pressed="${k===filt}">${v}</button>`).join("");
+ $("tools").innerHTML=TOOLS.filter(t=>filt==="all"||t.t.includes(filt)).map(t=>`<article class="card${r.includes(t.id)?" hit":""}" id="t-${t.id}"><div class="tags">${r.includes(t.id)?'<span class="tag now">本月推荐</span>':""}${t.t.map(x=>`<span class="tag">${TN[x]}</span>`).join("")}</div><h3>${t.name}</h3><p class="one">${t.one}</p><p>${t.plain}</p><p class="start"><b>今天 5 分钟先做：</b>${t.start}</p><details id="d-${t.id}"><summary>展开完整做法</summary><dl><dt>什么时候用</dt><dd>${t.when}</dd><dt>一步步来</dt><dd><ol class="steps">${t.steps.map(x=>`<li>${x}</li>`).join("")}</ol></dd><dt>例子</dt><dd>${t.eg}</dd><dt>常见的坑</dt><dd>${t.trap}</dd></dl><p class="ev" style="margin-top:10px">书里的证据：${t.ev}</p></details></article>`).join("")}
+$("filter").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filt=b.dataset.f;renderTools()});
+function renderHelp(){const q=$("q").value.trim().toLowerCase();const list=SCEN.filter(x=>!q||(x.q+x.k).toLowerCase().includes(q)||q.split(/\s+/).some(w=>w&&(x.q+x.k).includes(w)));$("scen").innerHTML=list.map(x=>`<article class="card"><h3>${x.q}</h3><p class="muted">马上做</p><ol class="steps">${x.d.map(y=>`<li>${y}</li>`).join("")}</ol><p class="ev">相关工具：${x.t.map(id=>id==="home"?"":tlink(id)).join("、")}</p></article>`).join("");$("noScen").hidden=list.length>0}
+$("q").addEventListener("input",renderHelp);
+function renderPlan(){const done=new Set(S.meta.plan);$("plan21").innerHTML=PLAN.map(([title,sub,days],w)=>`<article class="card"><h3>${title}</h3><p class="muted">${sub}</p><ul class="checks done-list">${days.map(([txt,id],j)=>{const i=w*7+j;return`<li><label><input type="checkbox" data-i="${i}" ${done.has(i)?"checked":""}><span>第 ${i+1} 天　${txt}</span></label><p class="tip">用到：${id==="home"?'<a class="go" href="#month">每月体检</a>':tlink(id)}</p></li>`}).join("")}</ul></article>`).join("");$("planBar").style.width=done.size/21*100+"%";$("planTxt").textContent=done.size?`已完成 ${done.size} / 21 天`:"从第 1 天开始，做完就勾上。";
+ const sd=new Set(S.meta.setup);$("setup").innerHTML=SETUP.map((x,i)=>`<li><label><input type="checkbox" data-i="${i}" ${sd.has(i)?"checked":""}><span>${x}</span></label></li>`).join("")}
+$("plan21").addEventListener("change",e=>{const i=+e.target.dataset.i,st=new Set(S.meta.plan);e.target.checked?st.add(i):st.delete(i);S.meta.plan=[...st];persist("meta");renderPlan()});
+$("setup").addEventListener("change",e=>{const i=+e.target.dataset.i,st=new Set(S.meta.setup);e.target.checked?st.add(i):st.delete(i);S.meta.setup=[...st];persist("meta")});
+document.querySelector(".toc").addEventListener("click",e=>{const a=e.target.closest("[data-jump]");if(!a)return;e.preventDefault();const el=$(a.dataset.jump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})});
+
+/* ---------- Data ---------- */
+function renderData(){$("exp").value=JSON.stringify(S)}
+$("expCopy").addEventListener("click",()=>copyText($("exp").value,$("expState"),$("exp")));
+$("impBtn").addEventListener("click",()=>{let x;try{x=JSON.parse($("imp").value);if(!x||typeof x!=="object"||!x.days)throw 0}catch(e){$("impMsg").textContent="这段文字不是有效的备份，请重新复制完整内容。";return}
+ for(const c of COLS)for(const id in (x[c]||{})){S[c][id]=x[c][id];persist(c,id)}const meta=x.meta||{setup:x.setup||[],plan:x.plan||[]};S.meta={...S.meta,setup:meta.setup||[],plan:meta.plan||[]};persist("meta");$("impMsg").textContent="已恢复，正在同步到云端。";renderView(current)});
+$("showWelcome").addEventListener("click",()=>{S.meta.onboarded=false;try{localStorage.removeItem("scarcity-welcome")}catch(e){}persist("meta");location.hash="today"});
+
+/* ---------- Diagnosis ---------- */
+const FREE=[["没有",0],["不到 1 小时",0.5],["1 到 2 小时",1.5],["2 到 3 小时",2.5],["3 小时以上",3.5]];
+const USES=["副业 / 外贸","学习","休息放松","刷手机","家务杂事","加班","陪家人朋友","运动"];
+const DIS=["临时加班","临时任务或消息","家人朋友的事","身体不舒服","情绪低落","其他"];
+const TIMES=["早上","中午","下午","晚上","一直不太清醒"];
+const MONEY=["不紧","有点紧","很紧"];
+const WD="日一二三四五六";
+const addDays=(k,n)=>{const d=new Date(k+"T00:00:00");d.setDate(d.getDate()+n);return dk(d)};
+const diffDays=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+const dg=k=>{const d=day(k);return d.diag||(d.diag={})};
+const diagWindow=()=>{const s=S.meta.diagStart;return s?[...Array(7)].map((_,i)=>addDays(s,i)):[]};
+const recorded=k=>!!((S.days[k]||{}).diag||{}).done;
+function diagLine(x){const g=x.diag;if(!g||!g.done)return"";const p=[];if(g.free!=null)p.push(`可支配时间 ${FREE[g.free][0]}`);if((g.uses||[]).length)p.push(`用在：${g.uses.join("、")}`);p.push(g.calm?"没被打乱":`被打乱：${(g.disrupt||[]).join("、")||"-"}${g.dnote?"（"+g.dnote+"）":""}`);if(g.post!=null)p.push(g.post?`推后了：${g.pnote||"有"}`:"没推后");if(g.peak!=null)p.push(`最清醒：${TIMES[g.peak]}`);if(g.low!=null)p.push(`最累：${TIMES[g.low]}`);if(g.money!=null)p.push(`钱：${MONEY[g.money]}${g.regret?"，有后悔的消费":""}${g.mnote?"（"+g.mnote+"）":""}`);return"；诊断："+p.join("；")}
+
+let fDate=TK,fi=0;
+const STEPS=[
+ ()=>`<h2>今天下班后，有多少时间能自己支配？</h2><p class="sub">不算吃饭洗漱，真正属于你自己的时间。</p><div class="opts">${FREE.map(([l],i)=>`<button class="opt" type="button" data-set="free" data-v="${i}" aria-pressed="${dg(fDate).free===i}">${l}</button>`).join("")}</div><span class="qlabel">主要用在了什么上？（可多选）</span><div class="chips">${USES.map(u=>`<button class="chip" type="button" data-tog="uses" data-v="${u}" aria-pressed="${(dg(fDate).uses||[]).includes(u)}">${u}</button>`).join("")}</div>`,
+ ()=>{const g=dg(fDate);return`<h2>今天有被打乱的事吗？</h2><p class="sub">原本的安排被什么打断了？</p><div class="opts"><button class="opt" type="button" data-calm="1" aria-pressed="${!!g.calm}">没有，今天按计划走</button></div><span class="qlabel">被什么打乱了？（可多选）</span><div class="chips">${DIS.map(u=>`<button class="chip" type="button" data-tog="disrupt" data-v="${u}" aria-pressed="${(g.disrupt||[]).includes(u)}">${u}</button>`).join("")}</div><label class="qlabel" for="f-dnote">想多说一句（可不填）</label><input type="text" id="f-dnote" data-txt="dnote" placeholder="比如：下午突然要改方案">`},
+ ()=>{const g=dg(fDate);return`<h2>今天有没有本来想做、又推到以后的事？</h2><p class="sub">体检、学习、给谁回消息、副业的某一步……都算。</p><div class="opts"><button class="opt" type="button" data-set="post" data-v="0" aria-pressed="${g.post===false}">没有</button><button class="opt" type="button" data-set="post" data-v="1" aria-pressed="${g.post===true}">有</button></div><label class="qlabel" for="f-pnote">推后了什么？</label><input type="text" id="f-pnote" data-txt="pnote" placeholder="比如：联系工厂问报价">`},
+ ()=>{const t=S.days[fDate]||{},g=dg(fDate);return`<h2>今天的精力怎么样？</h2><p class="sub">1 = 很累，5 = 很清醒</p><div class="scale" id="fEnergy">${[1,2,3,4,5].map(n=>`<button type="button" data-en="${n}" aria-pressed="${t.energy===n}" aria-label="${n} 分">${n}</button>`).join("")}</div><span class="qlabel">一天里什么时候最清醒？</span><div class="chips">${TIMES.map((u,i)=>`<button class="chip" type="button" data-set="peak" data-v="${i}" aria-pressed="${g.peak===i}">${u}</button>`).join("")}</div><span class="qlabel">什么时候最累？</span><div class="chips">${TIMES.slice(0,4).map((u,i)=>`<button class="chip" type="button" data-set="low" data-v="${i}" aria-pressed="${g.low===i}">${u}</button>`).join("")}</div>`},
+ ()=>{const g=dg(fDate);return`<h2>今天花钱时，觉得紧吗？</h2><div class="opts">${MONEY.map((u,i)=>`<button class="opt" type="button" data-set="money" data-v="${i}" aria-pressed="${g.money===i}">${u}</button>`).join("")}</div><div class="chips" style="margin-top:14px"><button class="chip" type="button" data-flag="regret" aria-pressed="${!!g.regret}">今天有后悔的消费</button></div><label class="qlabel" for="f-mnote">想多说一句（可不填）</label><input type="text" id="f-mnote" data-txt="mnote" placeholder="比如：月底还信用卡有点紧">`},
+ ()=>`<h2>明天的第一件事是什么？</h2><p class="sub">写下来，脑子就能放下了。明天会显示在“今天”页。</p><input type="text" id="f-tom" data-tom="1" placeholder="比如：9 点前把周报发出去"><p class="muted" style="margin-top:14px">写完点“完成”，今天的记录就好了。</p>`
+];
+function openFlow(k){fDate=k||TK;fi=0;$("flow").hidden=false;document.body.style.overflow="hidden";renderFlow()}
+function closeFlow(){$("flow").hidden=true;document.body.style.overflow="";renderView(current)}
+function renderFlow(){$("fBody").innerHTML=STEPS[fi]();const g=dg(fDate);["dnote","pnote","mnote"].forEach(k=>{const el=$("f-"+k);if(el)el.value=g[k]||""});const tom=$("f-tom");if(tom)tom.value=(S.days[fDate]||{}).tomorrow||"";
+ $("fProg").style.width=(fi+1)/STEPS.length*100+"%";$("fStep").textContent=`${fi+1} / ${STEPS.length}`;$("fPrev").style.visibility=fi?"visible":"hidden";$("fNext").textContent=fi===STEPS.length-1?"完成":"下一步";$("flow").querySelector(".flowbody").scrollTop=0}
+$("fBody").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const g=dg(fDate);
+ if(b.dataset.set){const k=b.dataset.set;let v=+b.dataset.v;if(k==="post")v=v===1;g[k]=v}
+ else if(b.dataset.tog){const k=b.dataset.tog;const s=new Set(g[k]||[]);s.has(b.dataset.v)?s.delete(b.dataset.v):s.add(b.dataset.v);g[k]=[...s];if(k==="disrupt"&&s.size)g.calm=false}
+ else if(b.dataset.calm){g.calm=!g.calm;if(g.calm)g.disrupt=[]}
+ else if(b.dataset.flag){g[b.dataset.flag]=!g[b.dataset.flag]}
+ else if(b.dataset.en){day(fDate).energy=+b.dataset.en}
+ else return;persist("days",fDate);renderFlow()});
+$("fBody").addEventListener("input",e=>{const el=e.target;if(el.dataset.txt){dg(fDate)[el.dataset.txt]=el.value;persist("days",fDate)}else if(el.dataset.tom){day(fDate).tomorrow=el.value;persist("days",fDate)}});
+$("fPrev").addEventListener("click",()=>{if(fi>0){fi--;renderFlow()}});
+$("fNext").addEventListener("click",()=>{if(fi<STEPS.length-1){fi++;renderFlow();return}const g=dg(fDate);g.done=true;persist("days",fDate);closeFlow()});
+$("fClose").addEventListener("click",closeFlow);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("flow").hidden)closeFlow()});
+
+const WDx=0;
+function summaryChips(k){const x=S.days[k]||{},g=x.diag||{};const c=[];if(g.free!=null)c.push("可支配 "+FREE[g.free][0]);if(g.calm)c.push("没被打乱");else if((g.disrupt||[]).length)c.push("被打乱："+g.disrupt.join("、"));if(g.post)c.push("推后了 1 件事");if(x.energy)c.push("精力 "+x.energy);if(g.money!=null)c.push("钱："+MONEY[g.money]);return c.map(s=>`<span>${esc(s)}</span>`).join("")}
+/* ---------- Diagnosis result ---------- */
+function count(arr){const m={};arr.forEach(v=>m[v]=(m[v]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+const hbars=(pairs,n)=>pairs.map(([k,v])=>`<div class="hbar"><span style="text-align:left">${esc(k)}</span><i style="width:${v/n*100}%"></i><span>${v} 天</span></div>`).join("");
+function renderDiag(){const win=diagWindow();const ks=(win.length?win:[...Array(7)].map((_,i)=>addDays(TK,-6+i))).filter(recorded);const n=ks.length;
+ if(!n){$("diagLead").textContent=S.meta.diagStart?"还没有诊断记录。今晚记下第一天吧。":"开始诊断并记录后，这里会自动算出结果。";$("diagOut").innerHTML="";return}
+ const D=ks.map(k=>({...(S.days[k].diag||{}),energy:S.days[k].energy}));
+ const fr=D.filter(d=>d.free!=null).map(d=>FREE[d.free][1]);const avgF=fr.length?fr.reduce((a,b)=>a+b,0)/fr.length:0;
+ const dis=D.filter(d=>!d.calm&&(d.disrupt||[]).length).length;const post=D.filter(d=>d.post).length;
+ const en=D.map(d=>d.energy).filter(Boolean);const avgE=en.length?en.reduce((a,b)=>a+b,0)/en.length:0;
+ const tight=D.filter(d=>d.money>=1).length,regret=D.filter(d=>d.regret).length;
+ const uses=count(D.flatMap(d=>d.uses||[]));const srcs=count(D.flatMap(d=>d.calm?[]:(d.disrupt||[])));
+ const peak=count(D.filter(d=>d.peak!=null).map(d=>TIMES[d.peak]));const low=count(D.filter(d=>d.low!=null).map(d=>TIMES[d.low]));
+ const side=D.filter(d=>(d.uses||[]).includes("副业 / 外贸")).length;const phone=D.filter(d=>(d.uses||[]).includes("刷手机")).length;
+ const sc={time:(avgF<1?2:avgF<2?1:0)+(dis/n>=.5?1:0)+(post/n>=.5?1:0),mind:(avgE&&avgE<=2.5?2:avgE&&avgE<=3?1:0)+(peak[0]&&peak[0][0]==="一直不太清醒"?1:0)+(phone/n>=.5?1:0),money:(tight/n>=.5?2:tight/n>=.3?1:0)+(regret>=2?1:0)};
+ const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
+ const V={time:["时间被挤掉","下班后能自己支配的时间少，还经常被打乱，重要的事一再推后。先把时间护住，再谈效率。",["slack","er"]],mind:["精力不够：有时间，但脑子用不动","不是没有时间，而是到了晚上带宽已经被用光。先把难事挪到你最清醒的时段，累的时候只做轻松的事。",["peak","tired"]],money:["钱的缓冲太薄","钱紧的日子多，一点意外就要借或挤。先建一笔只在意外时动的缓冲，再考虑其他投入。",["payfirst","default"]]};
+ const v=top[1]>0?V[top[0]]:["暂时没有明显的瓶颈","这几天的状态整体还可以。趁现在宽裕，存一点缓冲、推进一件重要但不急的事。",["payfirst","tube"]];
+ $("diagLead").textContent=`根据 ${n} 天的记录${n<5?"（满 5 天会更准）":""}。`;
+ $("diagOut").innerHTML=`<div class="verdict"><p class="muted">最主要的瓶颈</p><h3 style="margin-top:4px;font-size:22px">${v[0]}</h3><p style="margin-top:8px">${v[1]}</p><p style="margin-top:8px"><b>最该先改：</b>${v[2].map(tlink).join("、")}</p><div class="row"><a class="btn red" href="#coach" data-ask="diag" style="display:inline-flex;align-items:center;text-decoration:none">让教练解读</a></div></div>
+ <div class="stats"><div class="stat"><b>${avgF.toFixed(1)} 小时</b><span>下班后平均每天可支配，一周约 ${(avgF*7).toFixed(0)} 小时</span></div><div class="stat"><b>${side} / ${n} 天</b><span>做了副业 / 外贸</span></div><div class="stat"><b>${dis} / ${n} 天</b><span>被打乱</span></div><div class="stat"><b>${post} / ${n} 天</b><span>有事被推后</span></div><div class="stat"><b>${avgE?avgE.toFixed(1):"–"}</b><span>平均精力（满分 5）</span></div><div class="stat"><b>${tight} / ${n} 天</b><span>觉得钱紧${regret?`，${regret} 天有后悔的消费`:""}</span></div></div>
+ ${uses.length?`<div class="panel"><h3>时间用在了哪</h3>${hbars(uses,n)}</div>`:""}
+ ${srcs.length?`<div class="panel"><h3>最常被什么打乱</h3>${hbars(srcs,n)}</div>`:""}
+ ${peak.length?`<div class="panel"><h3>你的精力节奏</h3><p style="margin-top:6px">最清醒：<b>${esc(peak[0][0])}</b>（${peak[0][1]} 天）${low.length?`　最累：<b>${esc(low[0][0])}</b>（${low[0][1]} 天）`:""}</p><p class="muted" style="margin-top:6px">把需要动脑的副业工作，比如选品、算账、写开发信，放在最清醒的时段。</p></div>`:""}
+ ${D.some(d=>d.pnote)?`<div class="panel"><h3>被推后的事</h3><ul class="checks">${D.filter(d=>d.pnote).map(d=>`<li style="padding:4px 0">${esc(d.pnote)}</li>`).join("")}</ul></div>`:""}`}
+
+
+ASKS.diag0="请根据我这一周的诊断记录，告诉我：我最主要的瓶颈是时间、钱还是精力？依据是哪些记录？我最该先改的一件事是什么？我真正能给副业的时间有多少？";
+
+
+
+/* ---------- Diagnosis tab ---------- */
+function renderDiagTab(){const st=S.meta.diagStart;let h="";
+ if(!st){h=`<h3>还没开始</h3><p style="margin-top:8px">每晚花 1 分钟回答 6 个小问题，连续 7 天。7 天后你会知道：自己最缺的是时间、钱还是精力，一周真正有多少时间能给副业，什么时候最容易被打乱、什么时候最清醒。</p><p class="muted" style="margin-top:8px">诊断期间照实记就好，不用改变任何习惯。其他标签照常可用，也可以先放着。</p><div class="row"><button class="btn red" type="button" id="startDiag">开始一周诊断</button></div>`}
+ else{const win=diagWindow();const n=diffDays(st,TK)+1;const cnt=win.filter(recorded).length;const finished=n>7||cnt>=7;const done=recorded(TK);
+  h=`<h3>${finished?"诊断周已结束":`第 ${Math.min(n,7)} 天 / 7`}</h3><div class="dots" aria-label="诊断进度">${win.map((k,i)=>`<span class="dot${recorded(k)?" on":""}${k===TK?" today":""}" title="${fmt(k)}">${i+1}</span>`).join("")}</div><p class="muted" style="margin-top:6px">从 ${fmt(st)} 开始，已记录 ${cnt} 天${finished?"。结果在下面。":"。每晚 22:00 收尾时顺手记一下。"}</p>
+  <div class="msg"><b>${done?"今晚已记录 ✓":"今晚的记录 · 1 分钟"}</b>${done?`<div class="mini">${summaryChips(TK)}</div>`:`<p style="margin-top:4px">6 个小问题，大多点一下就行。</p>`}<div class="row"><button class="btn${done?" ghost":""}" type="button" data-rec="${TK}">${done?"修改今晚的记录":"开始记录"}</button></div></div>`;
+  const y=addDays(TK,-1);if(!recorded(y)&&win.includes(y)&&y>=st)h+=`<p class="muted" style="margin-top:10px">昨天还没记录。<a class="go" href="#diag" data-rec="${y}">补记昨天</a></p>`;
+  h+=`<div class="row"><button class="btn ghost" type="button" id="restartDiag">从今天重新开始诊断</button></div>`}
+ $("dgMain").innerHTML=h;
+ const ks=st?diagWindow().filter(k=>k<=TK):[];$("dgLog").innerHTML=ks.length?ks.slice().reverse().map(k=>{const x=S.days[k]||{},g=x.diag||{};const p=[];if(g.pnote)p.push(`推后的事：${esc(g.pnote)}`);if(g.dnote)p.push(`打乱：${esc(g.dnote)}`);if(g.mnote)p.push(`钱：${esc(g.mnote)}`);if(x.tomorrow)p.push(`明天第一件事：${esc(x.tomorrow)}`);return`<div class="daycard"><h3><span>${fmt(k)} 周${WD[new Date(k+"T00:00:00").getDay()]}${k===TK?" · 今天":""}</span><span class="muted">${g.done?"已记录":"未记录"}</span></h3>${g.done?`<div class="mini">${summaryChips(k)}</div>`:""}${p.map(s=>`<p>${s}</p>`).join("")}<div class="row" style="margin-top:6px"><button class="btn ghost" type="button" data-rec="${k}">${g.done?"修改":"补记"}</button></div></div>`}).join(""):`<p class="muted">开始诊断后，每天的记录会显示在这里。</p>`;
+ renderDiag()}
+let restartArm=false;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rec]");if(b){e.preventDefault();openFlow(b.dataset.rec);return}
+ if(e.target.closest("#startDiag")){S.meta.diagStart=TK;persist("meta");renderDiagTab();openFlow(TK);return}
+ const r=e.target.closest("#restartDiag");if(r){if(!restartArm){restartArm=true;r.textContent="再点一次确认：从今天重新算第 1 天";return}restartArm=false;S.meta.diagStart=TK;persist("meta");renderDiagTab()}});
+ASKS.diag="请根据我这一周的诊断记录，告诉我：我最主要的瓶颈是时间、钱还是精力？依据是哪些记录？我最该先改的一件事是什么？我真正能给副业的时间有多少？";
+ASKL.unshift(["diag","解读诊断"]);
+
+/* ---------- Routing ---------- */
+const VIEWS=["today","diag","week","month","coach","tools","help","plan","guide","data"];let pending=null;
+function showTool(id){const d=$("d-"+id),c=$("t-"+id);if(d)d.open=true;if(c)requestAnimationFrame(()=>c.scrollIntoView({behavior:"smooth",block:"start"}))}
+function renderView(v){if(v==="today")renderToday();if(v==="diag")renderDiagTab();if(v==="week")renderWeek();if(v==="month"){renderMonth();requestAnimationFrame(draw)}if(v==="tools")renderTools();if(v==="plan")renderPlan();if(v==="data")renderData()}
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:"today";current=v;document.querySelectorAll("section[data-view]").forEach(el=>el.classList.toggle("on",el.dataset.view===v));document.querySelectorAll("#nav a").forEach(a=>{const on=a.getAttribute("href")==="#"+v;a.setAttribute("aria-current",on?"page":"false");if(on)a.scrollIntoView({block:"nearest",inline:"nearest"})});renderView(v);if(v==="tools"&&pending){showTool(pending);pending=null}}
+function openTool(id){filt="all";if(location.hash==="#tools"){renderTools();showTool(id)}else{pending=id;location.hash="tools"}}
+document.addEventListener("click",e=>{const a=e.target.closest("a[data-go]");if(!a)return;e.preventDefault();openTool(a.dataset.go)});
+window.addEventListener("hashchange",route);
+renderAsks();renderChat();renderHelp();route();
+if(STANDALONE){$("topLead").textContent="把《稀缺》里的方法变成每天自动转起来的系统：早上 5 分钟启动，晚上 5 分钟收尾，每周日复盘，每月底体检。记录保存在这台设备上，可以随时备份。";const tut=document.querySelector(".tut");if(tut){const c=document.createElement("article");c.className="card";c.innerHTML='<h3>独立 App 版说明</h3><p>你现在用的是放在 GitHub 上的独立版，和 Claude 里的版本功能一样，只有两点不同：</p><ol class="steps"><li><b>记录存在这台设备上</b>，不会自动同步。换手机或清理浏览器数据前，去“设置”复制备份；在新设备上粘贴恢复。备份也可以粘贴到 Claude 版里，两边互相搬数据。</li><li><b>教练用“复制给 Claude”的方式</b>：在“教练”页点一个问题，App 会把问题和你最近的记录一起复制好，打开 Claude App 粘贴发送就行。</li></ol><p class="muted">下面教程里提到“云端”的地方，在独立版里都指“这台设备”。</p>';tut.prepend(c)}if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}}
+initCloud();initCoach();
+}
+</script>
+</body>
+</html>

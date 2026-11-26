@@ -1,0 +1,15 @@
+{
+  "name": "稀缺系统",
+  "short_name": "稀缺",
+  "description": "把《稀缺》里的方法变成每天的小动作：早晚循环、诊断、周复盘、月体检、工具库。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffd23f",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
