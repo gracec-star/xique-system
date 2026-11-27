@@ -236,7 +236,7 @@ footer{font-size:14px;color:var(--soft)}
     <div class="f">
       <div><span class="l">今天的精力</span><span class="hint">1 = 很累，5 = 很清醒</span><div class="scale" id="sEnergy" data-s="energy"></div></div>
       <div><span class="l">今天时间和钱有多紧</span><span class="hint">1 = 很宽松，5 = 喘不过气</span><div class="scale" id="sSqueeze" data-s="squeeze"></div></div>
-      <div><label class="l" for="e-note">一句话记录今天（可不填）<span class="hint">发生了什么意外、哪里卡住了。教练复盘时会用到。</span></label><input type="text" id="e-note" data-e="note"></div>
+      <div><label class="l" for="e-note">一句话记录今天（可不填）<span class="hint">发生了什么意外、哪里卡住了。教练复盘时会引用这句话。</span></label><input type="text" id="e-note" data-e="note"><div class="chips" id="noteChips" style="margin-top:8px" aria-label="点一下自动写进去"></div><span class="hint" style="display:block;margin-top:4px">点一下就写进去，再点一下删掉。想补充再打几个字。</span></div>
       <div><label class="l" for="e-tom">明天的第一件事<span class="hint">明早会自动填进“最重要的 1 件事”。</span></label><input type="text" id="e-tom" data-e="tomorrow"></div>
     </div>
     <div class="row"><button class="btn" type="button" id="eDone">完成收尾</button><span class="muted" id="eState"></span></div>
@@ -695,7 +695,7 @@ function renderToday(){if(prefillTop())persist("days",TK);const t=S.days[TK]||{}
  document.querySelectorAll("[data-m]").forEach(el=>setVal(el,t[el.dataset.m]));$("bigQ").hidden=!t.big;$("mState").textContent=t.mDone?"今天已启动":"";
  const ch=new Set(t.checks||[]);$("eChecks").innerHTML=DAILY.map(([txt],i)=>`<li><label><input type="checkbox" data-i="${i}" ${ch.has(i)?"checked":""}><span>${txt}</span></label></li>`).join("");
  [["energy","sEnergy"],["squeeze","sSqueeze"]].forEach(([k,id])=>{$(id).innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${t[k]===n}" aria-label="${n} 分">${n}</button>`).join("")});
- setVal($("e-tom"),t.tomorrow);setVal($("e-note"),t.note);$("eState").textContent=t.eDone?"今天已收尾":"";$("eMsg").innerHTML=t.eDone?advice(t):"";
+ setVal($("e-tom"),t.tomorrow);setVal($("e-note"),t.note);renderNoteChips();$("eState").textContent=t.eDone?"今天已收尾":"";$("eMsg").innerHTML=t.eDone?advice(t):"";
  renderStrip();renderBars();renderTodayTool()}
 function advice(t){const a=[];const n=(t.checks||[]).length;if(t.energy&&t.energy<=2)a.push(`今天很累，明天先别做大决定，难事放在最清醒的时段（${tlink("tired")}）。`);if(t.squeeze&&t.squeeze>=4)a.push(`时间和钱都很紧：明天一定留出空白，别用借来的钱或时间解决问题（${tlink("slack")}、${tlink("borrow")}）。`);if(n<=2)a.push(`今天只完成 ${n} 个小动作，没关系。明天只盯一件：留一块空白。`);if(!a.length)a.push(`今天完成 ${n} 个小动作，状态不错。趁宽裕，推进一件重要但不急的事（${tlink("payfirst")}）。`);return"<b>给明天的建议：</b>"+a.join("")}
 function renderBars(){let b="",l="";for(let i=13;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);const x=S.days[dk(d)]||{};const c=(x.checks||[]).length,e=x.energy||0;b+=`<div title="${d.getMonth()+1}/${d.getDate()}：完成 ${c}，精力 ${e||"未记"}"><i style="height:${c/5*100}%"></i>${e?`<b style="bottom:${e/5*100}%"></b>`:""}</div>`;l+=`<span>${d.getDate()}</span>`}$("bars").innerHTML=b;$("blab").innerHTML=l}
@@ -705,7 +705,10 @@ document.querySelectorAll("[data-m]").forEach(el=>el.addEventListener(el.type===
 $("mDone").addEventListener("click",()=>{const t=day(TK);if(!(t.top||"").trim()){$("mState").textContent="先写下今天最重要的 1 件事";$("m-top").focus();return}t.mDone=true;persist("days",TK);renderToday()});
 $("eChecks").addEventListener("change",e=>{const t=day(TK),s=new Set(t.checks||[]),i=+e.target.dataset.i;e.target.checked?s.add(i):s.delete(i);t.checks=[...s].sort();persist("days",TK);renderBars()});
 [["sEnergy","energy"],["sSqueeze","squeeze"]].forEach(([id,k])=>$(id).addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;day(TK)[k]=+b.dataset.v;persist("days",TK);renderToday()}));
-[["e-tom","tomorrow"],["e-note","note"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{day(TK)[k]=e.target.value;persist("days",TK)}));
+[["e-tom","tomorrow"],["e-note","note"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{day(TK)[k]=e.target.value;persist("days",TK);if(k==="note")renderNoteChips()}));
+const NOTE_CHIPS=["临时加班","被临时任务打断","被消息打断","家里有事","没睡好","很累","有点焦虑","冲动消费了","用了花呗或分期","重要的事又推后了","留的空白接住了意外","副业推进了","顺利的一天"];
+function renderNoteChips(){const v=$("e-note").value||"";$("noteChips").innerHTML=NOTE_CHIPS.map(c=>`<button class="chip" type="button" data-nc="${c}" aria-pressed="${v.split(/[，,。；;\s]+/).includes(c)}">${c}</button>`).join("")}
+$("noteChips").addEventListener("click",e=>{const b=e.target.closest("[data-nc]");if(!b)return;const c=b.dataset.nc;const el=$("e-note");let parts=(el.value||"").split(/[，,；;]+/).map(s=>s.trim()).filter(Boolean);parts=parts.includes(c)?parts.filter(x=>x!==c):[...parts,c];el.value=parts.join("，");el.dispatchEvent(new Event("input",{bubbles:true}))});
 $("eDone").addEventListener("click",()=>{day(TK).eDone=true;persist("days",TK);renderToday()});
 $("welcomeOk").addEventListener("click",()=>{S.meta.onboarded=true;try{localStorage.setItem("scarcity-welcome","1")}catch(e){}persist("meta");$("welcome").hidden=true;$("m-top").focus()});
 
@@ -764,7 +767,7 @@ let chat=[],sampler=null,abortC=null;
 /* ---------- Built-in coach (works offline, no account) ---------- */
 const LC_TL=id=>`「${T[id].name}」：${T[id].start}`;
 const LC_HAS=(s,ws)=>ws.some(w=>(s||"").includes(w));
-const LC_FIRE=["临时","加班","突发","救火","打断","来不及","赶","急"],LC_BORROW=["花呗","分期","借","信用卡","熬夜","通宵","拖","推后","糊弄"],LC_TIRED=["累","困","没睡","失眠","头疼","烦","焦虑","崩"];
+const LC_FIRE=["临时","加班","突发","救火","打断","来不及","赶","急"],LC_BORROW=["冲动","花呗","分期","借","信用卡","熬夜","通宵","拖","推后","糊弄"],LC_TIRED=["累","困","没睡","失眠","头疼","烦","焦虑","崩"];
 function lcDays(n){const out=[];for(let i=n-1;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);const k=dk(d),x=S.days[k];if(x&&(x.mDone||x.eDone||(x.checks||[]).length||x.energy||x.top))out.push({k,x})}return out}
 function lcFacts(list){const f={n:list.length,closed:0,started:0,low:[],tight:[],fire:[],borrow:[],tired:[],noBlank:0,miss:DAILY.map(()=>0),logged:0,best:null,es:[],qs:[]};
  list.forEach(({k,x})=>{if(x.eDone)f.closed++;if(x.mDone)f.started++;if(x.mDone&&!(x.blank||"").trim())f.noBlank++;
