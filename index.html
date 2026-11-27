@@ -326,7 +326,7 @@ footer{font-size:14px;color:var(--soft)}
 
 <section class="band" data-view="coach">
 <div class="wrap">
-<h2>复盘教练</h2>
+<h2>复盘教练 <span class="sync" id="coachMode" style="font-size:13px;vertical-align:middle">Claude 教练</span></h2>
 <p class="lead">教练会读取你最近 14 天、本周和本月的记录，用书里的方法帮你分析。点一个常用问题，或者直接打字问。</p>
 <div class="two">
   <div class="panel">
@@ -336,7 +336,7 @@ footer{font-size:14px;color:var(--soft)}
       <input type="text" id="askIn" placeholder="比如：这周老是被临时的事打断，怎么办？" aria-label="问教练" style="flex:1;min-width:200px;margin-top:0">
       <button class="btn" type="submit" id="askBtn">发送</button>
     </form>
-    <div class="row"><button class="link btn ghost" type="button" id="chatClear">清空对话</button><button class="btn ghost" type="button" id="showFull" hidden>显示完整内容</button><span class="muted" id="coachState"></span></div><pre class="out" id="fullOut" hidden></pre>
+    <div class="row"><button class="link btn ghost" type="button" id="chatClear">清空对话</button><button class="btn ghost" type="button" id="toClaude" hidden>想聊更深：复制给 Claude</button><span class="muted" id="coachState"></span></div><pre class="out" id="fullOut" hidden style="max-height:180px;overflow:auto;white-space:pre-wrap"></pre>
   </div>
   <div class="panel">
     <h3>教练能帮你做什么</h3>
@@ -346,7 +346,7 @@ footer{font-size:14px;color:var(--soft)}
       <li style="padding:6px 0"><b>大决定</b>：陪你过一遍“带宽三问”。</li>
       <li style="padding:6px 0"><b>今天很乱</b>：帮你从一堆事里挑出最重要的 1 件。</li>
     </ul>
-    <p class="muted" style="margin-top:10px">教练每次都会重新读你的记录，不会记住上一次的对话。第一次使用时，Claude 会询问是否允许这个页面调用它。</p>
+    <p class="muted" style="margin-top:10px">教练每次都会重新读你的记录，不会记住上一次的对话。第一次使用时，Claude 会询问是否允许这个页面调用它。</p><p class="muted" style="margin-top:8px">没登录 Claude 或在手机 App 里时，会自动换成<b>内置教练</b>：不用联网，按书里的方法直接给结论和建议；想聊更深，点“复制给 Claude”。</p>
     <p class="muted" style="margin-top:8px">也可以在任何 Claude 对话里说“做周复盘”，用“复盘教练”技能，聊得更深入。</p>
   </div>
 </div>
@@ -760,10 +760,103 @@ function contextText(){const L=[];L.push(`今天是 ${TK}（周${"日一二三�
  const ms=Object.keys(S.months).sort().slice(-6);if(ms.length>1)L.push("【每月余闲】"+ms.map(k=>`${k} ${slackOf(S.months[k].syms)}%`).join("，"));
  L.push("【工具库】"+TOOLS.map(t=>`${t.name}：${t.one}`).join("；"));return L.join("\n")}
 const SYS="你是“稀缺系统”里的复盘教练，依据《稀缺：我们是如何陷入贫穷与忙碌的》一书的方法（管窥、带宽、余闲、借用、稀缺陷阱）帮用户复盘。用户是上班族，业余时间还在做其他事。要求：用简单直白的中文；只根据下面的记录说话，记录里没有的不要编；先说一句她做到了什么，再指出记录里“救火”“向未来借”“缺余闲”“带宽不够”的具体迹象（引用日期和她写的内容）；建议最多 3 条，每条都是明天或下周就能做的小动作，并注明对应的工具名；不说教、不给医疗或投资建议；如果用户要你一次问一个问题，就只问一个问题然后等她回答；回答控制在 350 字以内，不用 Markdown 符号，用“1.”“2.”这样的编号。";
-let chat=[],sampler=null,abortC=null,lastFull="";
+let chat=[],sampler=null,abortC=null;
+/* ---------- Built-in coach (works offline, no account) ---------- */
+const LC_TL=id=>`「${T[id].name}」：${T[id].start}`;
+const LC_HAS=(s,ws)=>ws.some(w=>(s||"").includes(w));
+const LC_FIRE=["临时","加班","突发","救火","打断","来不及","赶","急"],LC_BORROW=["花呗","分期","借","信用卡","熬夜","通宵","拖","推后","糊弄"],LC_TIRED=["累","困","没睡","失眠","头疼","烦","焦虑","崩"];
+function lcDays(n){const out=[];for(let i=n-1;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);const k=dk(d),x=S.days[k];if(x&&(x.mDone||x.eDone||(x.checks||[]).length||x.energy||x.top))out.push({k,x})}return out}
+function lcFacts(list){const f={n:list.length,closed:0,started:0,low:[],tight:[],fire:[],borrow:[],tired:[],noBlank:0,miss:DAILY.map(()=>0),logged:0,best:null,es:[],qs:[]};
+ list.forEach(({k,x})=>{if(x.eDone)f.closed++;if(x.mDone)f.started++;if(x.mDone&&!(x.blank||"").trim())f.noBlank++;
+  const c=x.checks||[];if(c.length||x.energy){f.logged++;DAILY.forEach((_,i)=>{if(!c.includes(i))f.miss[i]++});if(!f.best||c.length>(f.best.x.checks||[]).length)f.best={k,x}}
+  if(x.energy){f.es.push(x.energy);if(x.energy<=2)f.low.push(k)}if(x.squeeze){f.qs.push(x.squeeze);if(x.squeeze>=4)f.tight.push(k)}
+  const g=x.diag||{};const txt=[x.note,g.dnote,g.pnote,g.mnote].join(" ");
+  {const hit=[x.note,g.dnote].find(s=>LC_HAS(s,LC_FIRE));const dd=(g.disrupt||[]).filter(d=>/加班|临时/.test(d));if(hit||(!g.calm&&dd.length))f.fire.push({k,t:hit||dd.join("、")})}
+  {const hit=[x.note,g.mnote,g.pnote].find(s=>LC_HAS(s,LC_BORROW));if(hit||g.money===2||g.regret)f.borrow.push({k,t:hit||g.mnote||(g.regret?"有后悔的消费":"钱很紧")})}
+  if(LC_HAS(x.note,LC_TIRED))f.tired.push({k,t:x.note})});
+ const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;f.ea=avg(f.es);f.qa=avg(f.qs);f.mi=f.logged?f.miss.indexOf(Math.max(...f.miss)):-1;return f}
+const lcQ=s=>{s=(s||"").trim();return s.length>18?s.slice(0,18)+"…":s};
+function lcSigns(f){const S2=[];
+ if(f.fire.length||f.tight.length>=2)S2.push({tag:"救火",tools:["er","slack"],why:f.fire.length?`${fmt(f.fire[0].k)}：“${lcQ(f.fire[0].t)}”${f.fire.length>1?`，类似的还有 ${f.fire.length-1} 天`:""}`:`有 ${f.tight.length} 天紧张度打了 4 分以上`});
+ if(f.borrow.length)S2.push({tag:"向未来借",tools:["borrow","cool"],why:`${fmt(f.borrow[0].k)}：“${lcQ(f.borrow[0].t)}”`});
+ if(f.logged&&f.miss[0]>=Math.ceil(f.logged/2)||f.noBlank>=2)S2.push({tag:"缺余闲",tools:["slack"],why:`${f.logged} 天里有 ${f.miss[0]} 天没留出空白`});
+ if(f.low.length>=2||f.tired.length)S2.push({tag:"带宽不够",tools:["tired","peak"],why:f.low.length>=2?`有 ${f.low.length} 天精力只有 1 到 2 分（${f.low.slice(-2).map(fmt).join("、")}）`:`${fmt(f.tired[0].k)}写了“${lcQ(f.tired[0].t)}”`});
+ if(f.logged&&f.miss[2]>=Math.ceil(f.logged*0.7))S2.push({tag:"管窥",tools:["tube"],why:`重要但不急的事，${f.logged} 天里有 ${f.miss[2]} 天没碰`});
+ return S2}
+function lcGood(f){if(!f.n)return"";if(f.closed>=5)return`这段时间你完成了 ${f.closed} 次晚上收尾，节奏已经立住了。`;if(f.best&&(f.best.x.checks||[]).length>=3)return`${fmt(f.best.k)}那天你完成了 ${(f.best.x.checks||[]).length} 个小动作，说明这套做法你做得到。`;if(f.closed)return`你已经完成了 ${f.closed} 次收尾，愿意回头看自己，是改变的开始。`;return`你已经开始记录了，这是最难的一步。`}
+function lcAdvice(signs,fallback){const ids=[];signs.forEach(s=>s.tools.forEach(t=>{if(!ids.includes(t))ids.push(t)}));(fallback||[]).forEach(t=>{if(!ids.includes(t))ids.push(t)});return ids.slice(0,3)}
+function lcNum(lines){return lines.map((l,i)=>`${i+1}. ${l}`).join("\n")}
+
+function lcWeek(){const list=weekDays(WK).map(k=>({k,x:S.days[k]})).filter(o=>o.x&&(o.x.mDone||o.x.eDone||(o.x.checks||[]).length||o.x.energy));const f=lcFacts(list);
+ if(!f.n)return"这周还没有记录，我没法凭空复盘。\n\n今晚先做一次“晚上收尾”：勾一勾、打个分、写一句今天发生了什么。有 3 天以上的记录，复盘就会准很多。";
+ const signs=lcSigns(f);const w=S.weeks[WK]||{},rv=w.review||{};const L=[lcGood(f)];
+ L.push(`\n这周的数字：启动 ${f.started}/7，收尾 ${f.closed}/7${f.ea?`，平均精力 ${f.ea.toFixed(1)}`:""}${f.qa?`，平均紧张度 ${f.qa.toFixed(1)}`:""}${f.mi>=0?`，最常漏掉的是“${DAILY[f.mi][0]}”`:""}。`);
+ if(signs.length)L.push("\n我看到的迹象：\n"+signs.map(s=>`· ${s.tag}：${s.why}`).join("\n"));else L.push("\n记录里没看到明显的救火或向未来借，这是余闲够用的一周。趁现在推进一件重要但不急的事。");
+ if(rv.pushed)L.push(`\n你写到被推后的事：“${lcQ(rv.pushed)}”。下周把它拆到 10 分钟能开始的第一步。`);
+ L.push("\n下周最该做的 3 件事：\n"+lcNum(lcAdvice(signs,["tube","dead","payfirst"]).map(LC_TL)));
+ if(f.n<4)L.push(`\n这周只有 ${f.n} 天记录，结论仅供参考。`);return L.join("\n")}
+
+function lcMonth(){const m=S.months[MK]||{};const syms=m.syms||[];const L=[];
+ if(!syms.length&&!Object.keys(m.buffers||{}).length)return"这个月的体检还没填。\n\n先去“每月”页勾一勾这个月遇到的情况、选一下三种缓冲，再回来点“月度体检”，我就能告诉你最该补哪一块。";
+ const sl=slackOf(syms);L.push(`这个月的余闲是 ${sl}%。${sl>=80?"还算宽松，正是存缓冲的好时候。":sl>=50?"有点紧，要开始补缓冲了。":"很紧，先别加新目标，专心把缓冲补回来。"}`);
+ const ms=Object.keys(S.months).sort();const i=ms.indexOf(MK);if(i>0){const p=slackOf(S.months[ms[i-1]].syms);L.push(sl>p?`比上个月多了 ${sl-p} 个百分点，方向是对的。`:sl<p?`比上个月少了 ${p-sl} 个百分点，要留意。`:"和上个月持平。")}
+ if(syms.length)L.push("\n你勾选的情况："+syms.map(k=>SYM_L[k]).join("；")+"。");
+ const b=m.buffers||{};const weak=[];if(b.time===2)weak.push(["时间","几乎没有空白","slack"]);if(b.money>=2)weak.push(["钱",BUF[1][2][b.money],"payfirst"]);if(b.mind===2)weak.push(["精力","睡眠常常不够","tired"]);
+ if(weak.length)L.push(`\n最该补的缓冲是“${weak[0][0]}”（${weak[0][1]}）。`);
+ const score={};syms.forEach(k=>{const s=SYMS.find(x=>x[0]===k);(s?s[2]:[]).forEach(t=>score[t]=(score[t]||0)+1)});weak.forEach(w=>score[w[2]]=(score[w[2]]||0)+2);
+ const ids=Object.keys(score).sort((a,b)=>score[b]-score[a]).slice(0,2);if(!ids.length)ids.push("payfirst","tube");
+ L.push("\n下个月重点用这 2 件：\n"+lcNum(ids.map(LC_TL)));if((m.focus||[]).length&&!m.focus.every(x=>ids.includes(x)))L.push(`\n你已经选了 ${m.focus.map(x=>T[x].name).join("、")}，也可以，关键是每周真的用上。`);return L.join("\n")}
+
+function lcToday(){const t=S.days[TK]||{},y=S.days[addDays(TK,-1)]||{};const f=lcFacts(lcDays(7));const L=[];
+ const top=(t.top||"").trim()||(y.tomorrow||"").trim();
+ L.push(top?`1. 今天最重要的事就是“${top}”。${t.top?"这是你早上写下的。":"这是你昨晚写下的明天第一件事。"}其他事都可以让路。`:"1. 先停 1 分钟：把脑子里的事全写下来，只圈一件“今天不做，明天会更糟”的事。就做它。");
+ const peaks=lcDays(14).map(o=>(o.x.diag||{}).peak).filter(v=>v!=null&&v<4);const pk=peaks.length?TIMES[[...peaks].sort((a,b)=>peaks.filter(v=>v===b).length-peaks.filter(v=>v===a).length)[0]]:"";
+ L.push(`2. 把它放在${t.slot?`你写的“${t.slot}”`:pk?`你最清醒的${pk}`:"你今天最清醒的 1 小时"}，开始前不看消息。`);
+ const need=(f.qa>=3.5||f.fire.length>=2)?60:30;L.push(`3. 留 ${need} 分钟空白不排事${need>30?"，你最近常被临时的事打断，空白要比平时多一倍":""}。乱的时候先保住这块空白，再排别的。`);
+ const tired=(t.energy&&t.energy<=2)||f.low.includes(addDays(TK,-1));if(tired)L.push("\n你最近精力偏低，今天不做大决定、不冲动消费，难的判断留到明早。");
+ L.push("\n其余的事，写下来放进晚上的“明天第一件事”或本周的救火时段。");return L.join("\n")}
+
+function lcStuck(){const f=lcFacts(lcDays(14));
+ if(f.n<3)return"记录还太少，看不出卡在哪。\n\n先只做一件最小的事：每晚收尾时写下“明天的第一件事”。这一步只要 30 秒，却能让第二天有个起点。连做 3 天，再回来问我。";
+ const L=[`最近 14 天你记录了 ${f.n} 天，收尾 ${f.closed} 次。坚持不下来很正常，书里说过，这不是意志力差，是带宽被占满了。`];
+ const mi=f.mi;if(mi>=0)L.push(`\n最常漏掉的是“${DAILY[mi][0]}”（${f.logged} 天里漏了 ${f.miss[mi]} 天）。${DAILY[mi][2]}`);
+ const map=["slack","peak","tube","tired","dead"];const tool=mi>=0?map[mi]:"once";
+ L.push("\n只改一个最小的地方：\n"+lcNum([LC_TL(tool),LC_TL("once"),"不追求每天全做到。连续两天漏掉才算断，断了就从今晚接着做。"]));return L.join("\n")}
+
+function lcDiag(){const ks=(diagWindow().length?diagWindow():lcDays(14).map(o=>o.k)).filter(recorded);if(!ks.length)return"还没有诊断记录。去“诊断”页点“开始一周诊断”，每晚花 1 分钟，7 天后我就能帮你解读。";
+ const D=ks.map(k=>({...S.days[k].diag,energy:S.days[k].energy}));const n=D.length;const cnt=a=>{const m={};a.forEach(v=>m[v]=(m[v]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+ const fr=D.filter(d=>d.free!=null).map(d=>FREE[d.free][1]);const avgF=fr.length?fr.reduce((a,b)=>a+b,0)/fr.length:0;
+ const side=D.filter(d=>(d.uses||[]).some(u=>/副业|外贸/.test(u))).length;const dis=cnt(D.flatMap(d=>d.calm?[]:(d.disrupt||[])));const peak=cnt(D.filter(d=>d.peak!=null&&d.peak<4).map(d=>TIMES[d.peak]));
+ const tight=D.filter(d=>d.money>=1).length,regret=D.filter(d=>d.regret).length;const en=D.map(d=>d.energy).filter(Boolean);const avgE=en.length?en.reduce((a,b)=>a+b,0)/en.length:0;const disDays=D.filter(d=>!d.calm).length;
+ const score={时间:(avgF<1.5?2:avgF<2.5?1:0)+(disDays>=n/2?1:0),钱:(tight>=n/2?2:tight?1:0)+(regret?1:0),精力:(avgE&&avgE<2.5?2:avgE&&avgE<3.5?1:0)+(D.filter(d=>d.peak===4).length?1:0)};
+ const top=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];const L=[`根据 ${n} 天诊断记录：`];
+ L.push(`\n你最主要的瓶颈是“${top[1]?top[0]:"不明显"}”。`+(top[0]==="时间"?`平均每天能自己支配约 ${avgF.toFixed(1)} 小时，有 ${disDays} 天被打乱。`:top[0]==="钱"?`${n} 天里有 ${tight} 天觉得钱紧${regret?`，${regret} 天有后悔的消费`:""}。`:`平均精力 ${avgE.toFixed(1)} 分。`));
+ L.push(`\n一周真正能给副业的时间：大约 ${Math.round(avgF*7*0.6)} 小时（可支配时间的六成，留四成给休息和意外）。这 ${n} 天里有 ${side} 天真的做了副业。`);
+ if(dis.length)L.push(`最常打乱你的是“${dis[0][0]}”（${dis[0][1]} 次）。`);if(peak.length)L.push(`你最清醒的时段是${peak[0][0]}，副业里需要判断的事放这里。`);
+ const first=top[0]==="钱"?"borrow":top[0]==="精力"?"peak":dis.length&&/加班|临时/.test(dis[0][0])?"er":"slack";
+ L.push("\n最该先改的一件事：\n"+lcNum([LC_TL(first)]));return L.join("\n")}
+
+let lcDec=null;const LC_DQ=["第一问：你现在脑子够用吗？最近睡得怎么样、有没有在为钱或工作焦虑？","第二问：这个决定一个月后、半年后的代价分别是什么？钱、时间、要放弃的东西都算上。","第三问：能不能先回一句“我想一下，明天答复你”？如果不能，是谁、为什么必须今天定？"];
+function lcDecide(ans){if(lcDec===null){lcDec=0;const f=lcFacts(lcDays(3));return(f.low.length?`先提醒一句：你最近 3 天有 ${f.low.length} 天精力只有 1 到 2 分。\n\n`:"")+"我们一次过一问，你直接在下面回答。\n\n"+LC_DQ[0]}
+ lcDec++;if(lcDec<3)return LC_DQ[lcDec];
+ const a=chat.filter(m=>m.role==="user").slice(-3).map(m=>m.show||"");lcDec=null;
+ const tired=LC_HAS(a[0],["累","不够","焦虑","没睡","差","烦","乱","不好"]);const canWait=!LC_HAS(a[2],["不能","必须","今天","马上","来不及"]);
+ const L=["三问过完了。"];L.push(tired?"\n你说现在状态不太好。按书里的说法，这时候判断力会下降，大决定最好隔一夜。":"\n你现在状态还可以，可以认真想，但仍然别急着当场拍板。");
+ L.push(`\n你写下的代价是：“${lcQ(a[1])}”。明早再读一遍，如果还能接受，就定。`);L.push(canWait?"\n既然能等，今天先回“我想一下，明天答复你”。":"\n如果真的必须今天定，只做能撤回的那部分，或者把金额、期限压到最小。");
+ L.push("\n"+LC_TL("tired"));return L.join("\n")}
+
+function lcFree(text){if(LC_HAS(text,["决定","要不要","该不该","选哪","纠结"]))return lcDecide();
+ let best=null,bs=0;SCEN.forEach(s=>{const sc=s.k.split(" ").filter(w=>w&&text.includes(w)).length+(text.includes(s.q.slice(0,4))?1:0);if(sc>bs){bs=sc;best=s}});
+ if(LC_HAS(text,["复盘","这周","本周"]))return lcWeek();if(LC_HAS(text,["这个月","体检","月底"])&&!best)return lcMonth();if(LC_HAS(text,["今天","好乱","太多"])&&bs<2)return lcToday();if(LC_HAS(text,["坚持","放弃","断了"]))return lcStuck();if(LC_HAS(text,["诊断","瓶颈"]))return lcDiag();
+ if(best){const f=lcFacts(lcDays(14));const L=[`这像是“${best.q}”的情况。`,"\n马上做：\n"+lcNum(best.d)];if(best.t&&best.t.length)L.push("\n对应的工具：\n"+best.t.slice(0,2).map(id=>"· "+LC_TL(id)).join("\n"));
+  if(f.n){const ss=lcSigns(f);const s=ss.find(x=>x.tools.some(t=>(best.t||[]).includes(t)))||(best.t||[]).some(t=>["cool","borrow","payfirst","default"].includes(t))&&ss.find(x=>x.tag==="向未来借");if(s)L.push(`\n结合你的记录：${s.why}，属于“${s.tag}”，上面的做法正好对得上。`)}return L.join("\n")}
+ return"这个问题我没能对上具体的情况。你可以换个说法，比如“老是被临时的事打断”“想冲动买东西”“加完班很累还要做副业”。\n\n或者点下面的“复制给 Claude”，让 Claude 结合你的记录深入聊。"}
+function localCoach(text,kind){if(lcDec!==null&&kind==null)return lcDecide(text);if(kind)lcDec=null;
+ return({week:lcWeek,month:lcMonth,today:lcToday,stuck:lcStuck,diag:lcDiag,decide:()=>lcDecide()}[kind]||(()=>lcFree(text)))()}
+
 function renderAsks(){$("asks").innerHTML=ASKL.map(([k,l])=>`<button class="chip" type="button" data-a="${k}">${l}</button>`).join("")}
 function renderChat(){$("chat").innerHTML="";if(!chat.length){const p=document.createElement("p");p.className="muted";p.textContent="点上面的常用问题，或者在下面打字。教练会先读你的记录再回答。";$("chat").appendChild(p);return}chat.forEach(m=>{const d=document.createElement("div");d.className="bubble "+(m.role==="user"?"me":"ai");d.textContent=m.show||m.content;$("chat").appendChild(d)});$("chat").scrollTop=$("chat").scrollHeight}
-async function ask(text){text=(text||"").trim();if(!text)return;if(!sampler){const full=`${SYS}\n\n以下是我在系统里的记录：\n${contextText()}\n\n我的问题：${text}`;chat.push({role:"user",content:text,show:text});chat.push({role:"assistant",content:"",show:"已把你的问题和最近的记录一起复制好了。\n打开 Claude App，新建对话，长按粘贴后发送，就能得到教练的分析。\n\n如果没有复制成功，点下面的“显示完整内容”，手动全选复制。"});renderChat();copyText(full,$("coachState"),$("chat"));lastFull=full;$("showFull").hidden=false;return}
+async function ask(text,kind){text=(text||"").trim();if(!text)return;if(!sampler){chat.push({role:"user",content:text,show:text});let r;try{r=localCoach(text,kind)}catch(e){r="这次没能读懂你的记录，换个问法试试，或者点“复制给 Claude”。"}chat.push({role:"assistant",content:r,show:r});renderChat();$("toClaude").hidden=false;$("fullOut").hidden=true;$("coachState").textContent="";return}
  const first=!chat.length;const content=first?`${SYS}\n\n以下是她在系统里的记录：\n${contextText()}\n\n她的问题：${text}`:text;
  chat.push({role:"user",content,show:text});const reply={role:"assistant",content:"",show:"正在读你的记录…"};chat.push(reply);renderChat();
  $("askBtn").disabled=true;$("coachState").textContent="";
@@ -772,12 +865,12 @@ async function ask(text){text=(text||"").trim();if(!text)return;if(!sampler){con
  try{const r=await sampler(msgs,{cache:false,signal:abortC.signal,onText:({text})=>{reply.show=text.replace(/\*\*/g,"");reply.content=text;const last=$("chat").lastElementChild;if(last)last.textContent=reply.show;$("chat").scrollTop=$("chat").scrollHeight}});reply.content=r.text;reply.show=r.text.replace(/\*\*/g,"").replace(/^#+\s*/gm,"")}
  catch(e){chat.splice(-2,2);$("askIn").value=text;$("coachState").textContent=e&&e.code==="rate_limited"?"问得太快了，稍等一会儿再试。":e&&e.code==="not_granted"?"没有获得调用 Claude 的许可。刷新页面后，在弹出的提示里选择允许。":(e&&e.name==="AbortError")?"":"这次没能拿到回答，请稍后再试。"}
  $("askBtn").disabled=false;renderChat()}
-$("asks").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)ask(ASKS[b.dataset.a])});
+$("asks").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)ask(ASKS[b.dataset.a],b.dataset.a)});
 $("askForm").addEventListener("submit",e=>{e.preventDefault();const v=$("askIn").value;$("askIn").value="";ask(v)});
-$("chatClear").addEventListener("click",()=>{if(abortC)abortC.abort();chat=[];renderChat();$("askBtn").disabled=false});
-document.addEventListener("click",e=>{const a=e.target.closest("[data-ask]");if(!a)return;e.preventDefault();location.hash="coach";setTimeout(()=>{chat=[];ask(ASKS[a.dataset.ask])},50)});
-async function initCoach(){try{sampler=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sampler=null}if(!sampler){$("coachState").textContent=STANDALONE?"独立 App 版：点问题后会把记录复制好，粘贴到 Claude App 里发送即可。":"教练需要在登录 Claude 的情况下使用。"}}
-$("showFull").addEventListener("click",()=>{const o=$("fullOut");o.hidden=!o.hidden;o.textContent=lastFull;if(!o.hidden){const r=document.createRange();r.selectNodeContents(o);const s=getSelection();s.removeAllRanges();s.addRange(r)}});
+$("chatClear").addEventListener("click",()=>{if(abortC)abortC.abort();chat=[];lcDec=null;$("toClaude").hidden=true;$("fullOut").hidden=true;renderChat();$("askBtn").disabled=false});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-ask]");if(!a)return;e.preventDefault();location.hash="coach";setTimeout(()=>{chat=[];ask(ASKS[a.dataset.ask],a.dataset.ask)},50)});
+async function initCoach(){try{sampler=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sampler=null}if(!sampler){$("coachState").textContent="内置教练：不用联网、不用账号，直接读你的记录给建议。";$("coachMode").textContent="内置教练"}}
+$("toClaude").addEventListener("click",()=>{const q=chat.filter(m=>m.role==="user").map(m=>m.show).slice(-1)[0]||"帮我复盘最近的情况";const full=`${SYS}\n\n以下是我在系统里的记录：\n${contextText()}\n\n我的问题：${q}`;const o=$("fullOut");o.textContent=full;o.hidden=false;copyText(full,$("coachState"),o);$("coachState").textContent+="。打开 Claude App 新建对话，粘贴发送"});
 
 /* ---------- Tools / Help / Plan ---------- */
 let filt="all";
@@ -867,7 +960,7 @@ function renderDiag(){const win=diagWindow();const ks=(win.length?win:[...Array(
  const tight=D.filter(d=>d.money>=1).length,regret=D.filter(d=>d.regret).length;
  const uses=count(D.flatMap(d=>d.uses||[]));const srcs=count(D.flatMap(d=>d.calm?[]:(d.disrupt||[])));
  const peak=count(D.filter(d=>d.peak!=null).map(d=>TIMES[d.peak]));const low=count(D.filter(d=>d.low!=null).map(d=>TIMES[d.low]));
- const side=D.filter(d=>(d.uses||[]).includes("副业 / 外贸")).length;const phone=D.filter(d=>(d.uses||[]).includes("刷手机")).length;
+ const side=D.filter(d=>(d.uses||[]).some(u=>/副业|外贸/.test(u))).length;const phone=D.filter(d=>(d.uses||[]).includes("刷手机")).length;
  const sc={time:(avgF<1?2:avgF<2?1:0)+(dis/n>=.5?1:0)+(post/n>=.5?1:0),mind:(avgE&&avgE<=2.5?2:avgE&&avgE<=3?1:0)+(peak[0]&&peak[0][0]==="一直不太清醒"?1:0)+(phone/n>=.5?1:0),money:(tight/n>=.5?2:tight/n>=.3?1:0)+(regret>=2?1:0)};
  const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
  const V={time:["时间被挤掉","下班后能自己支配的时间少，还经常被打乱，重要的事一再推后。先把时间护住，再谈效率。",["slack","er"]],mind:["精力不够：有时间，但脑子用不动","不是没有时间，而是到了晚上带宽已经被用光。先把难事挪到你最清醒的时段，累的时候只做轻松的事。",["peak","tired"]],money:["钱的缓冲太薄","钱紧的日子多，一点意外就要借或挤。先建一笔只在意外时动的缓冲，再考虑其他投入。",["payfirst","default"]]};
@@ -912,7 +1005,7 @@ function openTool(id){filt="all";if(location.hash==="#tools"){renderTools();show
 document.addEventListener("click",e=>{const a=e.target.closest("a[data-go]");if(!a)return;e.preventDefault();openTool(a.dataset.go)});
 window.addEventListener("hashchange",route);
 renderAsks();renderChat();renderHelp();route();
-if(STANDALONE){const tut=document.querySelector(".tut");if(tut){const c=document.createElement("article");c.className="card";c.innerHTML='<h3>独立 App 版说明</h3><p>你现在用的是放在 GitHub 上的独立版，和 Claude 里的版本功能一样，只有两点不同：</p><ol class="steps"><li><b>记录存在这台设备上</b>，不会自动同步。换设备时，去“进度码”页点“导出进度”，在新设备上“导入进度”。和 Claude 版之间也能这样互相搬。</li><li><b>教练用“复制给 Claude”的方式</b>：在“教练”页点一个问题，App 会把问题和你最近的记录一起复制好，打开 Claude App 粘贴发送就行。</li></ol><p class="muted">下面教程里提到“云端”的地方，在独立版里都指“这台设备”。</p>';tut.prepend(c)}
+if(STANDALONE){const tut=document.querySelector(".tut");if(tut){const c=document.createElement("article");c.className="card";c.innerHTML='<h3>独立 App 版说明</h3><p>你现在用的是放在 GitHub 上的独立版，和 Claude 里的版本功能一样，只有两点不同：</p><ol class="steps"><li><b>记录存在这台设备上</b>，不会自动同步。换设备时，去“进度码”页点“导出进度”，在新设备上“导入进度”。和 Claude 版之间也能这样互相搬。</li><li><b>教练是内置的</b>：在“教练”页点一个问题，App 会直接读你的记录给出结论和建议，不用联网。想聊得更深，点“复制给 Claude”，粘贴到 Claude App 里发送。</li></ol><p class="muted">下面教程里提到“云端”的地方，在独立版里都指“这台设备”。</p>';tut.prepend(c)}
  if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
  const isStandaloneDisplay=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;let deferredInstall=null;
  const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
